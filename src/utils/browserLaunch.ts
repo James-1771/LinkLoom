@@ -165,3 +165,41 @@ export function triggerFileDownload(content: string, filename: string, mimeType:
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+
+export function parseSharedBookmarkPayload(raw: {
+  url?: string;
+  text?: string;
+  title?: string;
+}): {url: string; title: string} | null {
+  const rawUrl = (raw.url || '').trim();
+  const rawText = (raw.text || '').trim();
+  const rawTitle = (raw.title || '').trim();
+
+  const urlRegex = /https?:\/\/[^\s<>"']+/i;
+  let candidateUrl = '';
+  if (rawUrl && isSafeHttpUrl(rawUrl)) {
+    candidateUrl = rawUrl;
+  } else {
+    const match = urlRegex.exec(rawText) || urlRegex.exec(rawTitle);
+    if (match) {
+      candidateUrl = match[0].replace(/[),.;!?]+$/, '');
+    }
+  }
+
+  if (!candidateUrl || !isSafeHttpUrl(candidateUrl)) {
+    return null;
+  }
+
+  let title = rawTitle;
+  if (!title && rawText) {
+    title = rawText
+      .replace(candidateUrl, '')
+      .replace(/^\s*[-—:|•\n]+|\s*[-—:|•\n]+$/g, '')
+      .trim();
+  }
+  if (!title) {
+    title = extractDomain(candidateUrl) || candidateUrl;
+  }
+
+  return {url: candidateUrl, title};
+}

@@ -5,7 +5,6 @@ import {
   Download,
   FileUp,
   FolderArchive,
-  Smartphone,
   X,
 } from 'lucide-react';
 import {
@@ -18,7 +17,7 @@ import {
 } from '../types/bookmarks';
 import {formatT} from '../utils/i18n';
 
-export type IEBTab = 'import' | 'export' | 'backup' | 'apk';
+export type IEBTab = 'import' | 'export' | 'backup';
 
 interface Props {
   isOpen: boolean;
@@ -108,7 +107,7 @@ export const ImportExportBackupModal: React.FC<Props> = ({
 
         {/* Tabs */}
         <div
-          className="grid grid-cols-4 gap-1 border-b p-2"
+          className="grid grid-cols-3 gap-1 border-b p-2"
           style={{borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)'}}
         >
           {(
@@ -116,7 +115,6 @@ export const ImportExportBackupModal: React.FC<Props> = ({
               {id: 'import', label: lang === 'ru' ? 'Импорт' : 'Import'},
               {id: 'export', label: lang === 'ru' ? 'Экспорт' : 'Export'},
               {id: 'backup', label: formatT(lang, 'backupTab')},
-              {id: 'apk', label: 'APK / PWA'},
             ] as const
           ).map((t) => {
             const active = tab === t.id;
@@ -701,48 +699,6 @@ export const ImportExportBackupModal: React.FC<Props> = ({
                     }}
                   />
                 </label>
-              </div>
-            </div>
-          )}
-
-          {tab === 'apk' && (
-            <div className="space-y-3 text-xs leading-relaxed">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <Smartphone className="h-4 w-4" style={{color: 'var(--accent)'}} />
-                <span>{formatT(lang, 'apkGuideTitle')}</span>
-              </div>
-              <p style={{color: 'var(--text-muted)'}}>{formatT(lang, 'apkGuideIntro')}</p>
-
-              <div
-                className="rounded-2xl border p-3.5"
-                style={{backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)'}}
-              >
-                <div className="font-bold">{formatT(lang, 'apkPwaTitle')}</div>
-                <p className="mt-1" style={{color: 'var(--text-muted)'}}>
-                  {formatT(lang, 'apkPwaDesc')}
-                </p>
-              </div>
-
-              <div
-                className="rounded-2xl border p-3.5"
-                style={{backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)'}}
-              >
-                <div className="font-bold">{formatT(lang, 'apkNativeTitle')}</div>
-                <p className="mt-1" style={{color: 'var(--text-muted)'}}>
-                  {formatT(lang, 'apkNativeDesc')}
-                </p>
-                <pre
-                  className="font-mono-tabular mt-2 overflow-x-auto rounded-xl border p-2.5 text-[11px]"
-                  style={{backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)'}}
-                >
-{`npm install
-npm run build
-npm install @capacitor/core @capacitor/cli @capacitor/android
-npx cap init LinkLoom dev.linkloom.app --web-dir=dist
-npx cap add android
-npx cap sync android
-# In android/: ./gradlew assembleRelease`}
-                </pre>
               </div>
             </div>
           )}

@@ -14,6 +14,7 @@ interface Props {
   initialType: BookmarkNodeType;
   editingNode?: BookmarkNode | null;
   anchorNode?: BookmarkNode | null;
+  prefill?: {title: string; url: string} | null;
   defaultPosition?: InsertionPosition;
   lang: Language;
   onClose: () => void;
@@ -35,6 +36,7 @@ export const AddEditModal: React.FC<Props> = ({
   initialType,
   editingNode,
   anchorNode,
+  prefill = null,
   defaultPosition = 'below-selected',
   lang,
   onClose,
@@ -61,15 +63,15 @@ export const AddEditModal: React.FC<Props> = ({
       setIconUri(editingNode.iconUri || '');
     } else {
       setType(initialType);
-      setTitle('');
-      setUrl('https://');
+      setTitle(prefill?.title || '');
+      setUrl(prefill?.url || 'https://');
       setTagsText('');
       setKeyword('');
       setDescription('');
       setIconUri('');
-      setPosition(anchorNode ? defaultPosition : 'folder-end');
+      setPosition(prefill ? defaultPosition : anchorNode ? defaultPosition : 'folder-end');
     }
-  }, [isOpen, mode, initialType, editingNode, anchorNode, defaultPosition]);
+  }, [isOpen, mode, initialType, editingNode, anchorNode, prefill, defaultPosition]);
 
   if (!isOpen) return null;
 

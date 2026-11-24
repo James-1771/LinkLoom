@@ -1,4 +1,5 @@
 import React, {useCallback, useDeferredValue, useEffect, useMemo, useRef, useState} from 'react';
+import {Capacitor, registerPlugin, type PluginListenerHandle} from '@capacitor/core';
 import {
   ArrowLeft,
   ArrowRightLeft,
@@ -7,11 +8,14 @@ import {
   ClipboardPaste,
   Copy,
   FileUp,
+  Folder,
   FolderInput,
   FolderTree,
+  GripHorizontal,
   Home,
   Languages,
   Menu,
+  Minus,
   Moon,
   Pencil,
   Plus,
@@ -26,7 +30,7 @@ import {AddEditModal} from './components/AddEditModal';
 import {BatchEditModal} from './components/BatchEditModal';
 import {BookmarkListTable} from './components/BookmarkListTable';
 import {BrowserChooserModal} from './components/BrowserChooserModal';
-import {clearIconMemoryCache} from './components/FaviconBadge';
+import {clearIconMemoryCache, FaviconBadge} from './components/FaviconBadge';
 import {FolderPickerModal} from './components/FolderPickerModal';
 import {FolderTreePane} from './components/FolderTreePane';
 import {ImportExportBackupModal, type IEBTab} from './components/ImportExportBackupModal';
@@ -61,7 +65,11 @@ import {
   type InsertionPosition,
   type SortField,
 } from './types/bookmarks';
-import {sanitizeSettings, triggerFileDownload} from './utils/browserLaunch';
+import {
+  parseSharedBookmarkPayload,
+  sanitizeSettings,
+  triggerFileDownload,
+} from './utils/browserLaunch';
 import {detectDefaultLanguage, formatT} from './utils/i18n';
 import {
   buildTreeIndex,
@@ -94,6 +102,18 @@ const INITIAL_SETTINGS: AppSettings = {
   sortField: 'order',
   sortDirection: 'asc',
 };
+
+const EMPTY_IDS: string[] = [];
+
+interface LinkLoomSharePluginApi {
+  consumePendingShare(): Promise<{hasShare: boolean; text?: string; title?: string}>;
+  addListener(
+    eventName: 'shareReceived',
+    listenerFunc: (data: {text?: string; title?: string}) => void
+  ): Promise<PluginListenerHandle>;
+}
+
+const LinkLoomShare = registerPlugin<LinkLoomSharePluginApi>('LinkLoomShare');
 
 export default function App() {
   const [nodes, setNodes] = useState<BookmarkNode[]>([]);
@@ -128,18 +148,26 @@ export default function App() {
     initialType: BookmarkNodeType;
     editingNode: BookmarkNode | null;
     overrideAnchor: BookmarkNode | null;
+    prefill?: {title: string; url: string} | null;
+    defaultPosition?: InsertionPosition;
+    targetFolderId?: string | null;
   }>({
     open: false,
     mode: 'add',
     initialType: 'bookmark',
     editingNode: null,
     overrideAnchor: null,
+    prefill: null,
+    defaultPosition: 'below-selected',
+    targetFolderId: null,
   });
   const [folderPickerState, setFolderPickerState] = useState<{
     open: boolean;
-    action: 'move' | 'paste';
+    action: 'move' | 'paste' | 'share';
     targetIds: string[];
-  }>({open: false, action: 'move', targetIds: []});
+    sharePayload?: {title: string; url: string} | null;
+  }>({open: false, action: 'move', targetIds: [], sharePayload: null});
+  const [pendingShare, setPendingShare] = useState<{title: string; url: string} | null>(null);
   const [iebModal, setIebModal] = useState<{open: boolean; tab: IEBTab}>({
     open: false,
     tab: 'import',
@@ -164,6 +192,9 @@ export default function App() {
   const [dragState, setDragState] = useState<{
     active: boolean;
     draggedIds: string[];
+    draggedType: BookmarkNodeType;
+    draggedIconHash?: string;
+    draggedSpecialPlace?: boolean;
     label: string;
     x: number;
     y: number;
@@ -208,14 +239,116 @@ export default function App() {
     };
   }, []);
 
-  // Apply Theme & UI Scale to root element
+  // Apply Theme, SystemBars icon contrast & UI Scale to root element
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'dark') root.classList.add('dark');
     else root.classList.remove('dark');
     root.style.setProperty('--ui-scale', String(settings.uiScale));
     document.documentElement.lang = settings.language;
+
+    const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.content = settings.theme === 'dark' ? '#1d1c1a' : '#fffdf8';
+    }
+
+    const cap = (
+      window as unknown as {
+        Capacitor?: {
+          Plugins?: {
+            SystemBars?: {setStyle?: (opts: {style: 'DARK' | 'LIGHT'}) => Promise<void>};
+          };
+        };
+      }
+    ).Capacitor;
+    void cap?.Plugins?.SystemBars?.setStyle?.({
+      style: settings.theme === 'dark' ? 'DARK' : 'LIGHT',
+    });
   }, [settings.theme, settings.uiScale, settings.language]);
+
+  // Receive shared page URL & title from Android Share Intent or PWA Share Target
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('url') || params.has('text') || params.has('title')) {
+      const parsed = parseSharedBookmarkPayload({
+        url: params.get('url') || undefined,
+        text: params.get('text') || undefined,
+        title: params.get('title') || undefined,
+      });
+      if (parsed) {
+        setPendingShare(parsed);
+      }
+      params.delete('url');
+      params.delete('text');
+      params.delete('title');
+      const cleanQuery = params.toString();
+      const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ''}${window.location.hash}`;
+      window.history.replaceState({}, '', cleanUrl);
+    }
+
+    if (!Capacitor.isNativePlatform()) return;
+
+    let listenerHandle: PluginListenerHandle | undefined;
+    let alive = true;
+
+    const checkNativeShare = async () => {
+      try {
+        const res = await LinkLoomShare.consumePendingShare();
+        if (!alive || !res.hasShare) return;
+        const parsed = parseSharedBookmarkPayload({text: res.text, title: res.title});
+        if (parsed) setPendingShare(parsed);
+      } catch {
+        // Ignore if plugin unavailable
+      }
+    };
+
+    void checkNativeShare();
+    void LinkLoomShare.addListener('shareReceived', (data) => {
+      const parsed = parseSharedBookmarkPayload({text: data.text, title: data.title});
+      if (parsed) {
+        setPendingShare(parsed);
+        void LinkLoomShare.consumePendingShare().catch(() => undefined);
+      }
+    }).then((handle) => {
+      if (alive) listenerHandle = handle;
+      else void handle.remove();
+    });
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void checkNativeShare();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      alive = false;
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (listenerHandle) void listenerHandle.remove();
+    };
+  }, []);
+
+  // Once vault is loaded and a shared page is pending, immediately open highlighted folder picker
+  useEffect(() => {
+    if (!isLoaded || !pendingShare) return;
+    setIsMobileTreeOpen(false);
+    setTopMenuOpen(false);
+    setInspectorNode(null);
+    setBrowserNode(null);
+    setSettingsOpen(false);
+    setBatchModalOpen(false);
+    setConfirmDeleteTarget(null);
+    setIebModal((s) => (s.open ? {...s, open: false} : s));
+    setAddEditState((s) => (s.open ? {...s, open: false, prefill: null, targetFolderId: null} : s));
+    setFolderPickerState({
+      open: true,
+      action: 'share',
+      targetIds: [],
+      sharePayload: pendingShare,
+    });
+    setPendingShare(null);
+  }, [isLoaded, pendingShare]);
 
   const updateSettings = useCallback((patch: Partial<AppSettings>) => {
     setSettings((prev) => {
@@ -404,9 +537,10 @@ export default function App() {
         return;
       }
 
+      const destinationFolderId = addEditState.targetFolderId ?? currentFolderId;
       const newNode: BookmarkNode = {
         id: createNodeId(),
-        parentId: currentFolderId,
+        parentId: destinationFolderId,
         order: 0,
         type: payload.type,
         title: payload.title,
@@ -420,19 +554,29 @@ export default function App() {
         lastModified: nowSec,
       };
 
-      const effAnchor = addEditState.overrideAnchor ?? anchorNode;
+      const effAnchor = addEditState.prefill ? null : (addEditState.overrideAnchor ?? anchorNode);
       const updates = computeInsertionUpdates(
         index,
         [newNode],
-        currentFolderId,
+        destinationFolderId,
         effAnchor?.id ?? null,
         payload.position
       );
-      setAddEditState((s) => ({...s, open: false}));
+      setAddEditState((s) => ({
+        ...s,
+        open: false,
+        prefill: null,
+        targetFolderId: null,
+        defaultPosition: 'below-selected',
+      }));
       await applyNodeChanges(updates);
+      setCurrentFolderId(destinationFolderId);
       setAnchorId(newNode.id);
+      if (addEditState.prefill) {
+        showToast(formatT(lang, 'bookmarkSaved'));
+      }
     },
-    [addEditState, anchorNode, applyNodeChanges, currentFolderId, index]
+    [addEditState, anchorNode, applyNodeChanges, currentFolderId, index, lang, showToast]
   );
 
   // Move / Paste Helpers
@@ -560,11 +704,14 @@ export default function App() {
       const label =
         draggedIds.length > 1
           ? `${draggedIds.length} ${formatT(lang, 'itemsCount')}`
-          : node.title || node.url || '───';
+          : node.title || node.url || formatT(lang, 'separatorLine');
       pointerPosRef.current = {x: clientX, y: clientY};
       setDragState({
         active: true,
         draggedIds,
+        draggedType: node.type,
+        draggedIconHash: node.iconHash,
+        draggedSpecialPlace: node.isSpecialPlace,
         label,
         x: clientX,
         y: clientY,
@@ -880,8 +1027,23 @@ export default function App() {
   return (
     <div
       className="flex h-full w-full flex-col overflow-hidden"
-      style={{backgroundColor: 'var(--bg-canvas)', color: 'var(--text-main)'}}
+      style={{
+        backgroundColor: 'var(--bg-canvas)',
+        color: 'var(--text-main)',
+        paddingLeft: 'var(--safe-left)',
+        paddingRight: 'var(--safe-right)',
+      }}
     >
+      {/* Safe-area top inset bar so Android status bar / cutout never overlaps header controls */}
+      <div
+        aria-hidden="true"
+        className="shrink-0"
+        style={{
+          height: 'var(--safe-top)',
+          backgroundColor: 'var(--bg-surface)',
+        }}
+      />
+
       <OfflineIndicator lang={lang} />
 
       {/* Top App Bar (compact <=56px) */}
@@ -1203,7 +1365,7 @@ export default function App() {
         )}
 
         {/* Right Main Content Area */}
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden md:pb-[var(--safe-bottom)]">
           {/* Breadcrumbs + Anchor Status + Quick Tablet Toolbar */}
           <div
             className="flex min-h-[42px] shrink-0 items-center justify-between gap-2 border-b px-2.5 py-1"
@@ -1381,6 +1543,7 @@ export default function App() {
               batchMode={batchMode}
               isSearchActive={!!deferredSearch.trim()}
               isDraggingItem={!!dragState?.active}
+              draggedIds={dragState?.draggedIds ?? []}
               dragHoverFolderId={dragState?.hoverFolderId ?? null}
               dragHoverRowId={dragState?.hoverRowId ?? null}
               dragHoverEdge={dragState?.hoverEdge ?? null}
@@ -1576,14 +1739,15 @@ export default function App() {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-[84%] max-w-[330px] flex-col rounded-r-3xl border-r shadow-2xl"
+            className="flex h-full w-[84%] max-w-[330px] flex-col rounded-r-3xl border-r pb-safe shadow-2xl"
             style={{
               backgroundColor: 'var(--bg-surface)',
               borderColor: 'var(--border-strong)',
             }}
           >
+            <div aria-hidden="true" className="shrink-0" style={{height: 'var(--safe-top)'}} />
             <div
-              className="flex h-[54px] items-center justify-between border-b px-4"
+              className="flex h-[54px] shrink-0 items-center justify-between border-b px-4"
               style={{borderColor: 'var(--border-subtle)'}}
             >
               <span className="text-sm font-bold">{formatT(lang, 'folders')}</span>
@@ -1613,29 +1777,67 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating Touch Drag Badge */}
+      {/* Floating Touch Drag Card */}
       {dragState?.active && (
         <div
-          className="pointer-events-none fixed z-[70] max-w-[260px] -translate-x-1/2 -translate-y-14 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-xl"
+          className="drag-badge-enter pointer-events-none fixed z-[70] flex max-w-[280px] items-center gap-2.5 rounded-2xl border-2 px-3 py-2 shadow-2xl backdrop-blur-md"
           style={{
             left: dragState.x,
             top: dragState.y,
-            backgroundColor: 'var(--accent)',
-            color: 'var(--accent-fg)',
-            borderColor: 'var(--border-strong)',
+            backgroundColor: 'var(--bg-elevated)',
+            color: 'var(--text-main)',
+            borderColor: 'var(--accent)',
+            boxShadow: '0 14px 32px rgba(0, 0, 0, 0.28), 0 0 0 3px var(--accent-soft)',
           }}
         >
-          <div className="truncate">{dragState.label}</div>
-          {dragState.hoverFolderId && (
-            <div className="truncate text-[10px] opacity-90">
-              {formatT(lang, 'dropIntoFolder', {
-                title:
-                  dragState.hoverFolderId === ROOT_ID
-                    ? formatT(lang, 'allBookmarks')
-                    : index.nodeMap.get(dragState.hoverFolderId)?.title || '',
-              })}
-            </div>
+          {dragState.draggedIds.length > 1 ? (
+            <span
+              className="font-mono-tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold"
+              style={{backgroundColor: 'var(--accent)', color: 'var(--accent-fg)'}}
+            >
+              {dragState.draggedIds.length}
+            </span>
+          ) : dragState.draggedType === 'separator' ? (
+            <span
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                borderColor: 'var(--border-subtle)',
+                color: 'var(--text-muted)',
+              }}
+            >
+              <Minus className="h-4 w-4" />
+            </span>
+          ) : (
+            <FaviconBadge
+              type={dragState.draggedType}
+              iconHash={dragState.draggedIconHash}
+              isSpecialPlace={dragState.draggedSpecialPlace}
+              size={18}
+            />
           )}
+
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-xs font-bold leading-tight">{dragState.label}</div>
+            {dragState.hoverFolderId && (
+              <div
+                className="mt-0.5 flex items-center gap-1 truncate text-[10px] font-semibold"
+                style={{color: 'var(--accent)'}}
+              >
+                <Folder className="h-3 w-3 shrink-0" />
+                <span className="truncate">
+                  {formatT(lang, 'dropIntoFolder', {
+                    title:
+                      dragState.hoverFolderId === ROOT_ID
+                        ? formatT(lang, 'allBookmarks')
+                        : index.nodeMap.get(dragState.hoverFolderId)?.title || '',
+                  })}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <GripHorizontal className="h-4 w-4 shrink-0 opacity-60" style={{color: 'var(--accent)'}} />
         </div>
       )}
 
@@ -1705,10 +1907,19 @@ export default function App() {
         mode={addEditState.mode}
         initialType={addEditState.initialType}
         editingNode={addEditState.editingNode}
-        anchorNode={addEditState.overrideAnchor ?? anchorNode}
-        defaultPosition="below-selected"
+        anchorNode={addEditState.prefill ? null : (addEditState.overrideAnchor ?? anchorNode)}
+        prefill={addEditState.prefill ?? null}
+        defaultPosition={addEditState.defaultPosition ?? 'below-selected'}
         lang={lang}
-        onClose={() => setAddEditState((s) => ({...s, open: false}))}
+        onClose={() =>
+          setAddEditState((s) => ({
+            ...s,
+            open: false,
+            prefill: null,
+            targetFolderId: null,
+            defaultPosition: 'below-selected',
+          }))
+        }
         onSubmit={(payload) => void handleAddEditSubmit(payload)}
       />
 
@@ -1717,8 +1928,28 @@ export default function App() {
         index={index}
         lang={lang}
         excludedSubtreeIds={folderPickerState.targetIds}
-        onClose={() => setFolderPickerState((s) => ({...s, open: false}))}
+        shareBanner={folderPickerState.action === 'share' ? folderPickerState.sharePayload ?? null : null}
+        onClose={() =>
+          setFolderPickerState((s) => ({...s, open: false, sharePayload: null}))
+        }
         onSelectTargetFolder={(fid) => {
+          if (folderPickerState.action === 'share' && folderPickerState.sharePayload) {
+            const payload = folderPickerState.sharePayload;
+            setFolderPickerState((s) => ({...s, open: false, sharePayload: null}));
+            setSearchQuery('');
+            setCurrentFolderId(fid);
+            setAddEditState({
+              open: true,
+              mode: 'add',
+              initialType: 'bookmark',
+              editingNode: null,
+              overrideAnchor: null,
+              prefill: payload,
+              defaultPosition: 'folder-end',
+              targetFolderId: fid,
+            });
+            return;
+          }
           const targets = folderPickerState.targetIds;
           setFolderPickerState((s) => ({...s, open: false}));
           void moveNodesIntoFolder(targets, fid);

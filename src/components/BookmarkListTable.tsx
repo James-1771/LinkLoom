@@ -34,6 +34,7 @@ interface Props {
   batchMode: boolean;
   isSearchActive: boolean;
   isDraggingItem: boolean;
+  draggedIds: string[];
   dragHoverFolderId: string | null;
   dragHoverRowId: string | null;
   dragHoverEdge: 'before' | 'after' | null;
@@ -82,6 +83,7 @@ export const BookmarkListTable: React.FC<Props> = ({
   batchMode,
   isSearchActive,
   isDraggingItem,
+  draggedIds,
   dragHoverFolderId,
   dragHoverRowId,
   dragHoverEdge,
@@ -237,14 +239,21 @@ export const BookmarkListTable: React.FC<Props> = ({
 
   const rootLabel = formatT(lang, 'allBookmarks');
 
-  // Compute insertion line Y position if hovering before/after a visible row
-  const insertionLineTop = useMemo(() => {
-    if (!isDraggingItem || !dragHoverRowId || !dragHoverEdge) return null;
+  const draggedIdSet = useMemo(() => new Set(draggedIds), [draggedIds]);
+
+  // Compute drop gap slot and insertion line Y position within currently visible slice (O(visible))
+  const dropGapSlot = useMemo(() => {
+    if (!isDraggingItem || !dragHoverRowId || !dragHoverEdge) return -1;
     const idxInVisible = visibleSlice.findIndex((n) => n.id === dragHoverRowId);
-    if (idxInVisible === -1) return null;
+    if (idxInVisible === -1) return -1;
     const actualIdx = startIdx + idxInVisible;
-    return dragHoverEdge === 'before' ? actualIdx * rowHeight : (actualIdx + 1) * rowHeight;
-  }, [isDraggingItem, dragHoverRowId, dragHoverEdge, visibleSlice, startIdx, rowHeight]);
+    return dragHoverEdge === 'before' ? actualIdx : actualIdx + 1;
+  }, [isDraggingItem, dragHoverRowId, dragHoverEdge, visibleSlice, startIdx]);
+
+  const insertionLineTop = useMemo(() => {
+    if (dropGapSlot === -1) return null;
+    return dropGapSlot * rowHeight;
+  }, [dropGapSlot, rowHeight]);
 
   return (
     <div
@@ -326,8 +335,23 @@ export const BookmarkListTable: React.FC<Props> = ({
           const actualIdx = startIdx + idx;
           const isAnchored = anchorId === node.id;
           const isChecked = selectedIds.has(node.id);
+          const isDraggedSource = isDraggingItem && draggedIdSet.has(node.id);
           const isDropFolderHighlight = isDraggingItem && dragHoverFolderId === node.id;
           const isHighlighted = isChecked || isAnchored || isDropFolderHighlight;
+
+          let yShift = 0;
+          if (isDraggingItem && dropGapSlot !== -1) {
+            if (actualIdx === dropGapSlot - 1) yShift = -5;
+            else if (actualIdx === dropGapSlot) yShift = 5;
+            else if (actualIdx < dropGapSlot) yShift = -2;
+            else yShift = 2;
+          }
+
+          const rowScale = isDraggedSource ? 0.97 : isDropFolderHighlight ? 1.015 : 1;
+          const rowOpacity = isDraggedSource ? 0.32 : 1;
+          const dragTransition = isDraggingItem
+            ? 'transform 170ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease'
+            : undefined;
 
           if (node.type === 'separator') {
             return (
@@ -352,7 +376,15 @@ export const BookmarkListTable: React.FC<Props> = ({
                   right: 6,
                   height: rowHeight - 6,
                   backgroundColor: isHighlighted ? 'var(--row-selected)' : 'transparent',
-                  borderColor: isHighlighted ? 'var(--accent)' : 'transparent',
+                  borderColor: isDraggedSource
+                    ? 'var(--accent)'
+                    : isHighlighted
+                    ? 'var(--accent)'
+                    : 'transparent',
+                  borderStyle: isDraggedSource ? 'dashed' : 'solid',
+                  transform: `translate3d(0, ${yShift}px, 0) scale(${rowScale})`,
+                  opacity: rowOpacity,
+                  transition: dragTransition,
                   WebkitTouchCallout: 'none',
                   WebkitUserSelect: 'none',
                 }}
@@ -433,7 +465,18 @@ export const BookmarkListTable: React.FC<Props> = ({
                   : isHighlighted
                   ? 'var(--row-selected)'
                   : 'var(--bg-elevated)',
-                borderColor: isHighlighted ? 'var(--accent)' : 'var(--border-subtle)',
+                borderColor: isDraggedSource
+                  ? 'var(--accent)'
+                  : isHighlighted
+                  ? 'var(--accent)'
+                  : 'var(--border-subtle)',
+                borderStyle: isDraggedSource ? 'dashed' : 'solid',
+                boxShadow: isDropFolderHighlight
+                  ? '0 0 0 2px var(--accent-soft), 0 6px 16px rgba(0, 0, 0, 0.14)'
+                  : undefined,
+                transform: `translate3d(0, ${yShift}px, 0) scale(${rowScale})`,
+                opacity: rowOpacity,
+                transition: dragTransition,
                 WebkitTouchCallout: 'none',
                 WebkitUserSelect: 'none',
               }}
@@ -698,16 +741,31 @@ export const BookmarkListTable: React.FC<Props> = ({
         {insertionLineTop !== null && (
           <div
             className="pointer-events-none absolute right-2 left-2 z-30 flex items-center"
-            style={{top: insertionLineTop - 2}}
+            style={{
+              top: insertionLineTop - 2,
+              transition: 'top 130ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
           >
             <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{backgroundColor: 'var(--accent)'}}
+              className="h-3 w-3 shrink-0 rounded-full border-2 border-white dark:border-stone-900"
+              style={{
+                backgroundColor: 'var(--accent)',
+                boxShadow: '0 0 8px var(--accent)',
+              }}
             />
-            <div className="h-[3px] flex-1 rounded-full" style={{backgroundColor: 'var(--accent)'}} />
+            <div
+              className="h-[3px] flex-1 rounded-full"
+              style={{
+                backgroundColor: 'var(--accent)',
+                boxShadow: '0 0 8px var(--accent)',
+              }}
+            />
             <span
-              className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{backgroundColor: 'var(--accent)'}}
+              className="h-3 w-3 shrink-0 rounded-full border-2 border-white dark:border-stone-900"
+              style={{
+                backgroundColor: 'var(--accent)',
+                boxShadow: '0 0 8px var(--accent)',
+              }}
             />
           </div>
         )}
