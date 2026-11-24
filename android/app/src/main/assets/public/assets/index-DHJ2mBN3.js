@@ -15126,7 +15126,7 @@ var BrowserChooserModal = ({ node, lang, onClose }) => {
 	});
 };
 // src/components/FolderPickerModal.tsx
-var FolderPickerModal = ({ isOpen, index, lang, excludedSubtreeIds = [], shareBanner = null, onClose, onSelectTargetFolder }) => {
+var FolderPickerModal = ({ isOpen, index, lang, excludedSubtreeIds = [], onClose, onSelectTargetFolder }) => {
 	const [filter, setFilter] = (0, import_react.useState)("");
 	const [expanded, setExpanded] = (0, import_react.useState)(() => /* @__PURE__ */ new Set());
 	import_react.useEffect(() => {
@@ -15146,55 +15146,29 @@ var FolderPickerModal = ({ isOpen, index, lang, excludedSubtreeIds = [], shareBa
 	if (!isOpen) return null;
 	const isDisabledFolder = (folderId) => excludedSubtreeIds.some((srcId) => isDescendantOrSelf(index, folderId, srcId));
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/55 pt-safe backdrop-blur-sm sm:items-center sm:p-4",
+		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 pt-safe backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: onClose,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			onClick: (e) => e.stopPropagation(),
-			className: `flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:rounded-2xl ${shareBanner ? "border-2" : "border"}`,
+			className: "flex max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
 			style: {
 				backgroundColor: "var(--bg-elevated)",
-				borderColor: shareBanner ? "var(--accent)" : "var(--border-strong)",
-				boxShadow: shareBanner ? "0 0 0 4px var(--accent-soft), 0 0 32px var(--accent-soft), 0 24px 48px rgba(0, 0, 0, 0.36)" : void 0,
+				borderColor: "var(--border-strong)",
 				color: "var(--text-main)"
 			},
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex items-center justify-between gap-2 border-b px-4 py-3",
-					style: {
-						borderColor: shareBanner ? "var(--accent)" : "var(--border-subtle)",
-						backgroundColor: shareBanner ? "var(--accent-soft)" : void 0
-					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "min-w-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-							className: "truncate text-base font-bold",
-							children: shareBanner ? formatT(lang, "sharePickFolderTitle") : formatT(lang, "chooseTargetFolder")
-						}), shareBanner && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "truncate text-[11px] font-medium",
-							style: { color: "var(--accent)" },
-							children: formatT(lang, "sharePickFolderHint")
-						})]
+					style: { borderColor: "var(--border-subtle)" },
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+						className: "text-base font-bold",
+						children: formatT(lang, "chooseTargetFolder")
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						onClick: onClose,
 						className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
 						style: { color: "var(--text-muted)" },
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
-					})]
-				}),
-				shareBanner && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "border-b px-4 py-2.5",
-					style: {
-						backgroundColor: "var(--bg-surface)",
-						borderColor: "var(--border-subtle)"
-					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "truncate text-xs font-bold",
-						children: shareBanner.title
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "font-mono-tabular truncate text-[11px]",
-						style: { color: "var(--text-muted)" },
-						children: shareBanner.url
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -15225,8 +15199,8 @@ var FolderPickerModal = ({ isOpen, index, lang, excludedSubtreeIds = [], shareBa
 						onClick: () => onSelectTargetFolder(ROOT_ID),
 						className: "flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border px-3 text-left text-xs font-semibold",
 						style: {
-							backgroundColor: shareBanner ? "var(--accent-soft)" : "var(--bg-surface)",
-							borderColor: shareBanner ? "var(--accent)" : "var(--border-subtle)"
+							backgroundColor: "var(--bg-surface)",
+							borderColor: "var(--border-subtle)"
 						},
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderHeart, {
 							className: "h-4 w-4 shrink-0",
@@ -17039,10 +17013,10 @@ function App() {
 	const [folderPickerState, setFolderPickerState] = (0, import_react.useState)({
 		open: false,
 		action: "move",
-		targetIds: [],
-		sharePayload: null
+		targetIds: []
 	});
 	const [pendingShare, setPendingShare] = (0, import_react.useState)(null);
+	const [activeShare, setActiveShare] = (0, import_react.useState)(null);
 	const [iebModal, setIebModal] = (0, import_react.useState)({
 		open: false,
 		tab: "import"
@@ -17168,13 +17142,16 @@ function App() {
 	}, []);
 	(0, import_react.useEffect)(() => {
 		if (!isLoaded || !pendingShare) return;
-		setIsMobileTreeOpen(false);
 		setTopMenuOpen(false);
 		setInspectorNode(null);
 		setBrowserNode(null);
 		setSettingsOpen(false);
 		setBatchModalOpen(false);
 		setConfirmDeleteTarget(null);
+		setFolderPickerState((s) => s.open ? {
+			...s,
+			open: false
+		} : s);
 		setIebModal((s) => s.open ? {
 			...s,
 			open: false
@@ -17185,12 +17162,9 @@ function App() {
 			prefill: null,
 			targetFolderId: null
 		} : s);
-		setFolderPickerState({
-			open: true,
-			action: "share",
-			targetIds: [],
-			sharePayload: pendingShare
-		});
+		setActiveShare(pendingShare);
+		setIsMobileTreeOpen(true);
+		setIsTabletTreeVisible(true);
 		setPendingShare(null);
 	}, [isLoaded, pendingShare]);
 	const updateSettings = (0, import_react.useCallback)((patch) => {
@@ -17254,7 +17228,22 @@ function App() {
 			crumbs.forEach((c) => next.add(c.id));
 			return next;
 		});
-	}, [index]);
+		if (activeShare) {
+			const sharePayload = activeShare;
+			setActiveShare(null);
+			setSearchQuery("");
+			setAddEditState({
+				open: true,
+				mode: "add",
+				initialType: "bookmark",
+				editingNode: null,
+				overrideAnchor: null,
+				prefill: sharePayload,
+				defaultPosition: "folder-end",
+				targetFolderId: folderId
+			});
+		}
+	}, [activeShare, index]);
 	const handleToggleExpand = (0, import_react.useCallback)((folderId) => {
 		setExpandedFolders((prev) => {
 			const next = new Set(prev);
@@ -17990,27 +17979,65 @@ function App() {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex min-h-0 flex-1 overflow-hidden",
 				children: [
-					isTabletTreeVisible && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("aside", {
+					isTabletTreeVisible && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
 						style: {
 							width: settings.treeWidth,
 							backgroundColor: "var(--bg-surface)",
-							borderColor: "var(--border-subtle)"
+							borderColor: activeShare ? "var(--accent)" : "var(--border-subtle)",
+							boxShadow: activeShare ? "inset 0 0 0 2px var(--accent), 0 0 24px var(--accent-soft)" : void 0
 						},
-						className: "hidden h-full shrink-0 border-r md:block",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTreePane, {
-							index,
-							lang,
-							currentFolderId,
-							expandedFolders,
-							dragHoverFolderId: dragState?.hoverFolderId ?? null,
-							onSelectFolder: handleSelectFolder,
-							onToggleExpand: handleToggleExpand,
-							onDropIntoFolder: (fid) => {
-								if (dragState) moveNodesIntoFolder(dragState.draggedIds, fid);
+						className: `hidden h-full shrink-0 flex-col md:flex ${activeShare ? "border-2" : "border-r"}`,
+						children: [activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "shrink-0 border-b px-3 py-2.5",
+							style: {
+								backgroundColor: "var(--accent-soft)",
+								borderColor: "var(--accent)"
 							},
-							uiScale: settings.uiScale,
-							isDraggingItem: !!dragState?.active
-						})
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-start justify-between gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "min-w-0",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "truncate text-xs font-bold",
+											style: { color: "var(--accent)" },
+											children: formatT(lang, "sharePickFolderTitle")
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "truncate text-[11px] font-semibold",
+											children: activeShare.title
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: "font-mono-tabular truncate text-[10px]",
+											style: { color: "var(--text-muted)" },
+											children: activeShare.url
+										})
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setActiveShare(null),
+									className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
+									style: { color: "var(--text-muted)" },
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
+								})]
+							})
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "min-h-0 flex-1",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTreePane, {
+								index,
+								lang,
+								currentFolderId,
+								expandedFolders,
+								dragHoverFolderId: dragState?.hoverFolderId ?? null,
+								onSelectFolder: handleSelectFolder,
+								onToggleExpand: handleToggleExpand,
+								onDropIntoFolder: (fid) => {
+									if (dragState) moveNodesIntoFolder(dragState.draggedIds, fid);
+								},
+								uiScale: settings.uiScale,
+								isDraggingItem: !!dragState?.active
+							})
+						})]
 					}),
 					isTabletTreeVisible && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						role: "separator",
@@ -18415,13 +18442,17 @@ function App() {
 			}),
 			isMobileTreeOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm md:hidden",
-				onClick: () => setIsMobileTreeOpen(false),
+				onClick: () => {
+					setIsMobileTreeOpen(false);
+					setActiveShare(null);
+				},
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					onClick: (e) => e.stopPropagation(),
-					className: "flex h-full w-[84%] max-w-[330px] flex-col rounded-r-3xl border-r pb-safe shadow-2xl",
+					className: `flex h-full w-[84%] max-w-[330px] flex-col rounded-r-3xl pb-safe shadow-2xl ${activeShare ? "border-2 border-l-0" : "border-r"}`,
 					style: {
 						backgroundColor: "var(--bg-surface)",
-						borderColor: "var(--border-strong)"
+						borderColor: activeShare ? "var(--accent)" : "var(--border-strong)",
+						boxShadow: activeShare ? "0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft), 0 20px 44px rgba(0, 0, 0, 0.35)" : void 0
 					},
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -18431,16 +18462,44 @@ function App() {
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex h-[54px] shrink-0 items-center justify-between border-b px-4",
-							style: { borderColor: "var(--border-subtle)" },
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-sm font-bold",
-								children: formatT(lang, "folders")
+							style: {
+								borderColor: activeShare ? "var(--accent)" : "var(--border-subtle)",
+								backgroundColor: activeShare ? "var(--accent-soft)" : void 0
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "min-w-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "block truncate text-sm font-bold",
+									children: activeShare ? formatT(lang, "sharePickFolderTitle") : formatT(lang, "folders")
+								}), activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "block truncate text-[10px] font-medium",
+									style: { color: "var(--accent)" },
+									children: formatT(lang, "sharePickFolderHint")
+								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
-								onClick: () => setIsMobileTreeOpen(false),
-								className: "flex h-10 w-10 items-center justify-center rounded-xl",
+								onClick: () => {
+									setIsMobileTreeOpen(false);
+									setActiveShare(null);
+								},
+								className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
 								style: { color: "var(--text-muted)" },
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+							})]
+						}),
+						activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "shrink-0 border-b px-4 py-2",
+							style: {
+								backgroundColor: "var(--bg-elevated)",
+								borderColor: "var(--border-subtle)"
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "truncate text-xs font-bold",
+								children: activeShare.title
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "font-mono-tabular truncate text-[10px]",
+								style: { color: "var(--text-muted)" },
+								children: activeShare.url
 							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -18597,34 +18656,11 @@ function App() {
 				index,
 				lang,
 				excludedSubtreeIds: folderPickerState.targetIds,
-				shareBanner: folderPickerState.action === "share" ? folderPickerState.sharePayload ?? null : null,
 				onClose: () => setFolderPickerState((s) => ({
 					...s,
-					open: false,
-					sharePayload: null
+					open: false
 				})),
 				onSelectTargetFolder: (fid) => {
-					if (folderPickerState.action === "share" && folderPickerState.sharePayload) {
-						const payload = folderPickerState.sharePayload;
-						setFolderPickerState((s) => ({
-							...s,
-							open: false,
-							sharePayload: null
-						}));
-						setSearchQuery("");
-						setCurrentFolderId(fid);
-						setAddEditState({
-							open: true,
-							mode: "add",
-							initialType: "bookmark",
-							editingNode: null,
-							overrideAnchor: null,
-							prefill: payload,
-							defaultPosition: "folder-end",
-							targetFolderId: fid
-						});
-						return;
-					}
 					const targets = folderPickerState.targetIds;
 					setFolderPickerState((s) => ({
 						...s,

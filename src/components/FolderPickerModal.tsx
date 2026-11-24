@@ -9,7 +9,6 @@ interface Props {
   index: TreeIndex;
   lang: Language;
   excludedSubtreeIds?: string[];
-  shareBanner?: {title: string; url: string} | null;
   onClose: () => void;
   onSelectTargetFolder: (folderId: string) => void;
 }
@@ -19,7 +18,6 @@ export const FolderPickerModal: React.FC<Props> = ({
   index,
   lang,
   excludedSubtreeIds = [],
-  shareBanner = null,
   onClose,
   onSelectTargetFolder,
 }) => {
@@ -47,40 +45,23 @@ export const FolderPickerModal: React.FC<Props> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 pt-safe backdrop-blur-sm sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 pt-safe backdrop-blur-sm sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:rounded-2xl ${
-          shareBanner ? 'border-2' : 'border'
-        }`}
+        className="flex max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl"
         style={{
           backgroundColor: 'var(--bg-elevated)',
-          borderColor: shareBanner ? 'var(--accent)' : 'var(--border-strong)',
-          boxShadow: shareBanner
-            ? '0 0 0 4px var(--accent-soft), 0 0 32px var(--accent-soft), 0 24px 48px rgba(0, 0, 0, 0.36)'
-            : undefined,
+          borderColor: 'var(--border-strong)',
           color: 'var(--text-main)',
         }}
       >
         <div
           className="flex items-center justify-between gap-2 border-b px-4 py-3"
-          style={{
-            borderColor: shareBanner ? 'var(--accent)' : 'var(--border-subtle)',
-            backgroundColor: shareBanner ? 'var(--accent-soft)' : undefined,
-          }}
+          style={{borderColor: 'var(--border-subtle)'}}
         >
-          <div className="min-w-0">
-            <h3 className="truncate text-base font-bold">
-              {shareBanner ? formatT(lang, 'sharePickFolderTitle') : formatT(lang, 'chooseTargetFolder')}
-            </h3>
-            {shareBanner && (
-              <p className="truncate text-[11px] font-medium" style={{color: 'var(--accent)'}}>
-                {formatT(lang, 'sharePickFolderHint')}
-              </p>
-            )}
-          </div>
+          <h3 className="text-base font-bold">{formatT(lang, 'chooseTargetFolder')}</h3>
           <button
             type="button"
             onClick={onClose}
@@ -90,18 +71,6 @@ export const FolderPickerModal: React.FC<Props> = ({
             <X className="h-5 w-5" />
           </button>
         </div>
-
-        {shareBanner && (
-          <div
-            className="border-b px-4 py-2.5"
-            style={{backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)'}}
-          >
-            <div className="truncate text-xs font-bold">{shareBanner.title}</div>
-            <div className="font-mono-tabular truncate text-[11px]" style={{color: 'var(--text-muted)'}}>
-              {shareBanner.url}
-            </div>
-          </div>
-        )}
 
         <div className="border-b p-3" style={{borderColor: 'var(--border-subtle)'}}>
           <div
@@ -124,10 +93,7 @@ export const FolderPickerModal: React.FC<Props> = ({
             type="button"
             onClick={() => onSelectTargetFolder(ROOT_ID)}
             className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border px-3 text-left text-xs font-semibold"
-            style={{
-              backgroundColor: shareBanner ? 'var(--accent-soft)' : 'var(--bg-surface)',
-              borderColor: shareBanner ? 'var(--accent)' : 'var(--border-subtle)',
-            }}
+            style={{backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)'}}
           >
             <FolderHeart className="h-4 w-4 shrink-0" style={{color: 'var(--accent)'}} />
             <span>{formatT(lang, 'allBookmarks')}</span>

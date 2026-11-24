@@ -163,11 +163,11 @@ export default function App() {
   });
   const [folderPickerState, setFolderPickerState] = useState<{
     open: boolean;
-    action: 'move' | 'paste' | 'share';
+    action: 'move' | 'paste';
     targetIds: string[];
-    sharePayload?: {title: string; url: string} | null;
-  }>({open: false, action: 'move', targetIds: [], sharePayload: null});
+  }>({open: false, action: 'move', targetIds: []});
   const [pendingShare, setPendingShare] = useState<{title: string; url: string} | null>(null);
+  const [activeShare, setActiveShare] = useState<{title: string; url: string} | null>(null);
   const [iebModal, setIebModal] = useState<{open: boolean; tab: IEBTab}>({
     open: false,
     tab: 'import',
@@ -329,24 +329,21 @@ export default function App() {
     };
   }, []);
 
-  // Once vault is loaded and a shared page is pending, immediately open highlighted folder picker
+  // Once vault is loaded and a shared page is pending, open the main Folder Tree highlighted
   useEffect(() => {
     if (!isLoaded || !pendingShare) return;
-    setIsMobileTreeOpen(false);
     setTopMenuOpen(false);
     setInspectorNode(null);
     setBrowserNode(null);
     setSettingsOpen(false);
     setBatchModalOpen(false);
     setConfirmDeleteTarget(null);
+    setFolderPickerState((s) => (s.open ? {...s, open: false} : s));
     setIebModal((s) => (s.open ? {...s, open: false} : s));
     setAddEditState((s) => (s.open ? {...s, open: false, prefill: null, targetFolderId: null} : s));
-    setFolderPickerState({
-      open: true,
-      action: 'share',
-      targetIds: [],
-      sharePayload: pendingShare,
-    });
+    setActiveShare(pendingShare);
+    setIsMobileTreeOpen(true);
+    setIsTabletTreeVisible(true);
     setPendingShare(null);
   }, [isLoaded, pendingShare]);
 
@@ -446,8 +443,23 @@ export default function App() {
           return next;
         });
       }
+      if (activeShare) {
+        const sharePayload = activeShare;
+        setActiveShare(null);
+        setSearchQuery('');
+        setAddEditState({
+          open: true,
+          mode: 'add',
+          initialType: 'bookmark',
+          editingNode: null,
+          overrideAnchor: null,
+          prefill: sharePayload,
+          defaultPosition: 'folder-end',
+          targetFolderId: folderId,
+        });
+      }
     },
-    [index]
+    [activeShare, index]
   );
 
   const handleToggleExpand = useCallback((folderId: string) => {
@@ -1312,24 +1324,60 @@ export default function App() {
             style={{
               width: settings.treeWidth,
               backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-subtle)',
+              borderColor: activeShare ? 'var(--accent)' : 'var(--border-subtle)',
+              boxShadow: activeShare
+                ? 'inset 0 0 0 2px var(--accent), 0 0 24px var(--accent-soft)'
+                : undefined,
             }}
-            className="hidden h-full shrink-0 border-r md:block"
+            className={`hidden h-full shrink-0 flex-col md:flex ${
+              activeShare ? 'border-2' : 'border-r'
+            }`}
           >
-            <FolderTreePane
-              index={index}
-              lang={lang}
-              currentFolderId={currentFolderId}
-              expandedFolders={expandedFolders}
-              dragHoverFolderId={dragState?.hoverFolderId ?? null}
-              onSelectFolder={handleSelectFolder}
-              onToggleExpand={handleToggleExpand}
-              onDropIntoFolder={(fid) => {
-                if (dragState) void moveNodesIntoFolder(dragState.draggedIds, fid);
-              }}
-              uiScale={settings.uiScale}
-              isDraggingItem={!!dragState?.active}
-            />
+            {activeShare && (
+              <div
+                className="shrink-0 border-b px-3 py-2.5"
+                style={{backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)'}}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-bold" style={{color: 'var(--accent)'}}>
+                      {formatT(lang, 'sharePickFolderTitle')}
+                    </div>
+                    <div className="truncate text-[11px] font-semibold">{activeShare.title}</div>
+                    <div
+                      className="font-mono-tabular truncate text-[10px]"
+                      style={{color: 'var(--text-muted)'}}
+                    >
+                      {activeShare.url}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveShare(null)}
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+                    style={{color: 'var(--text-muted)'}}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+            <div className="min-h-0 flex-1">
+              <FolderTreePane
+                index={index}
+                lang={lang}
+                currentFolderId={currentFolderId}
+                expandedFolders={expandedFolders}
+                dragHoverFolderId={dragState?.hoverFolderId ?? null}
+                onSelectFolder={handleSelectFolder}
+                onToggleExpand={handleToggleExpand}
+                onDropIntoFolder={(fid) => {
+                  if (dragState) void moveNodesIntoFolder(dragState.draggedIds, fid);
+                }}
+                uiScale={settings.uiScale}
+                isDraggingItem={!!dragState?.active}
+              />
+            </div>
           </aside>
         )}
 
@@ -1735,31 +1783,65 @@ export default function App() {
       {isMobileTreeOpen && (
         <div
           className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm md:hidden"
-          onClick={() => setIsMobileTreeOpen(false)}
+          onClick={() => {
+            setIsMobileTreeOpen(false);
+            setActiveShare(null);
+          }}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="flex h-full w-[84%] max-w-[330px] flex-col rounded-r-3xl border-r pb-safe shadow-2xl"
+            className={`flex h-full w-[84%] max-w-[330px] flex-col rounded-r-3xl pb-safe shadow-2xl ${
+              activeShare ? 'border-2 border-l-0' : 'border-r'
+            }`}
             style={{
               backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-strong)',
+              borderColor: activeShare ? 'var(--accent)' : 'var(--border-strong)',
+              boxShadow: activeShare
+                ? '0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft), 0 20px 44px rgba(0, 0, 0, 0.35)'
+                : undefined,
             }}
           >
             <div aria-hidden="true" className="shrink-0" style={{height: 'var(--safe-top)'}} />
             <div
               className="flex h-[54px] shrink-0 items-center justify-between border-b px-4"
-              style={{borderColor: 'var(--border-subtle)'}}
+              style={{
+                borderColor: activeShare ? 'var(--accent)' : 'var(--border-subtle)',
+                backgroundColor: activeShare ? 'var(--accent-soft)' : undefined,
+              }}
             >
-              <span className="text-sm font-bold">{formatT(lang, 'folders')}</span>
+              <div className="min-w-0">
+                <span className="block truncate text-sm font-bold">
+                  {activeShare ? formatT(lang, 'sharePickFolderTitle') : formatT(lang, 'folders')}
+                </span>
+                {activeShare && (
+                  <span className="block truncate text-[10px] font-medium" style={{color: 'var(--accent)'}}>
+                    {formatT(lang, 'sharePickFolderHint')}
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
-                onClick={() => setIsMobileTreeOpen(false)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl"
+                onClick={() => {
+                  setIsMobileTreeOpen(false);
+                  setActiveShare(null);
+                }}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                 style={{color: 'var(--text-muted)'}}
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {activeShare && (
+              <div
+                className="shrink-0 border-b px-4 py-2"
+                style={{backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)'}}
+              >
+                <div className="truncate text-xs font-bold">{activeShare.title}</div>
+                <div className="font-mono-tabular truncate text-[10px]" style={{color: 'var(--text-muted)'}}>
+                  {activeShare.url}
+                </div>
+              </div>
+            )}
             <div className="min-h-0 flex-1">
               <FolderTreePane
                 index={index}
@@ -1928,28 +2010,8 @@ export default function App() {
         index={index}
         lang={lang}
         excludedSubtreeIds={folderPickerState.targetIds}
-        shareBanner={folderPickerState.action === 'share' ? folderPickerState.sharePayload ?? null : null}
-        onClose={() =>
-          setFolderPickerState((s) => ({...s, open: false, sharePayload: null}))
-        }
+        onClose={() => setFolderPickerState((s) => ({...s, open: false}))}
         onSelectTargetFolder={(fid) => {
-          if (folderPickerState.action === 'share' && folderPickerState.sharePayload) {
-            const payload = folderPickerState.sharePayload;
-            setFolderPickerState((s) => ({...s, open: false, sharePayload: null}));
-            setSearchQuery('');
-            setCurrentFolderId(fid);
-            setAddEditState({
-              open: true,
-              mode: 'add',
-              initialType: 'bookmark',
-              editingNode: null,
-              overrideAnchor: null,
-              prefill: payload,
-              defaultPosition: 'folder-end',
-              targetFolderId: fid,
-            });
-            return;
-          }
           const targets = folderPickerState.targetIds;
           setFolderPickerState((s) => ({...s, open: false}));
           void moveNodesIntoFolder(targets, fid);

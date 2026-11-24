@@ -620,8 +620,8 @@
     max-height: calc(var(--spacing) * 36);
   }
 
-  .max-h-\[85vh\] {
-    max-height: 85vh;
+  .max-h-\[82vh\] {
+    max-height: 82vh;
   }
 
   .max-h-\[88vh\] {
@@ -1012,6 +1012,11 @@
     border-bottom-width: 1px;
   }
 
+  .border-l-0 {
+    border-left-style: var(--tw-border-style);
+    border-left-width: 0;
+  }
+
   .border-amber-500\/30 {
     border-color: #f99c004d;
   }
@@ -1073,16 +1078,6 @@
   @supports (color: color-mix(in lab, red, red)) {
     .bg-black\/50 {
       background-color: color-mix(in oklab, var(--color-black) 50%, transparent);
-    }
-  }
-
-  .bg-black\/55 {
-    background-color: #0000008c;
-  }
-
-  @supports (color: color-mix(in lab, red, red)) {
-    .bg-black\/55 {
-      background-color: color-mix(in oklab, var(--color-black) 55%, transparent);
     }
   }
 
@@ -1528,10 +1523,6 @@
   }
 
   @media (min-width: 48rem) {
-    .md\:block {
-      display: block;
-    }
-
     .md\:flex {
       display: flex;
     }
