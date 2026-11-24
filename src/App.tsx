@@ -1,0 +1,1815 @@
+import React, {useCallback, useDeferredValue, useEffect, useMemo, useRef, useState} from 'react';
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  CheckSquare,
+  ChevronRight,
+  ClipboardPaste,
+  Copy,
+  FileUp,
+  FolderInput,
+  FolderTree,
+  Home,
+  Languages,
+  Menu,
+  Moon,
+  Pencil,
+  Plus,
+  Scissors,
+  Search,
+  Settings,
+  Sun,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {AddEditModal} from './components/AddEditModal';
+import {BatchEditModal} from './components/BatchEditModal';
+import {BookmarkListTable} from './components/BookmarkListTable';
+import {BrowserChooserModal} from './components/BrowserChooserModal';
+import {clearIconMemoryCache} from './components/FaviconBadge';
+import {FolderPickerModal} from './components/FolderPickerModal';
+import {FolderTreePane} from './components/FolderTreePane';
+import {ImportExportBackupModal, type IEBTab} from './components/ImportExportBackupModal';
+import {InspectorSheet} from './components/InspectorSheet';
+import {OfflineIndicator} from './components/OfflineIndicator';
+import {PWAInstallButton} from './components/PWAInstallButton';
+import {SettingsModal} from './components/SettingsModal';
+import {
+  clearAllBookmarkData,
+  deleteNodesBatch,
+  getAllIcons,
+  getAllNodes,
+  loadSettings,
+  putIconsBatch,
+  putNodesBatch,
+  replaceAllBookmarkData,
+  requestPersistentStorage,
+  saveSettings,
+} from './db/indexedDb';
+import {
+  DEFAULT_COLUMN_WIDTHS,
+  DEFAULT_VISIBLE_COLUMNS,
+  ROOT_ID,
+  type AppSettings,
+  type BookmarkNode,
+  type BookmarkNodeType,
+  type BrowserTarget,
+  type ColumnId,
+  type ExportConflictOptions,
+  type ExportConflictReport,
+  type ImportReport,
+  type InsertionPosition,
+  type SortField,
+} from './types/bookmarks';
+import {sanitizeSettings, triggerFileDownload} from './utils/browserLaunch';
+import {detectDefaultLanguage, formatT} from './utils/i18n';
+import {
+  buildTreeIndex,
+  cloneSubtreesForPaste,
+  collectSubtreeIds,
+  computeInsertionUpdates,
+  createNodeId,
+  getBreadcrumbs,
+  isDescendantOrSelf,
+  searchNodes,
+  sortNodesList,
+} from './utils/treeIndex';
+import {runWorkerTask} from './utils/workerClient';
+import type {WorkerResponse} from './workers/bookmarkWorker';
+
+function detectInitialTheme(): 'light' | 'dark' {
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+    return 'dark';
+  }
+  return 'light';
+}
+
+const INITIAL_SETTINGS: AppSettings = {
+  theme: detectInitialTheme(),
+  language: detectDefaultLanguage(),
+  uiScale: 1,
+  visibleColumns: DEFAULT_VISIBLE_COLUMNS,
+  columnWidths: DEFAULT_COLUMN_WIDTHS,
+  treeWidth: 225,
+  sortField: 'order',
+  sortDirection: 'asc',
+};
+
+export default function App() {
+  const [nodes, setNodes] = useState<BookmarkNode[]>([]);
+  const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  // Navigation & View State
+  const [currentFolderId, setCurrentFolderId] = useState<string>(ROOT_ID);
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set());
+  const [isMobileTreeOpen, setIsMobileTreeOpen] = useState(false);
+  const [isTabletTreeVisible, setIsTabletTreeVisible] = useState(true);
+
+  // Search
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchAllVault, setSearchAllVault] = useState(true);
+  const deferredSearch = useDeferredValue(searchQuery);
+
+  // Selection & Clipboard
+  const [anchorId, setAnchorId] = useState<string | null>(null);
+  const [batchMode, setBatchMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const lastToggledIndexRef = useRef<number | null>(null);
+  const [clipboard, setClipboard] = useState<{mode: 'copy' | 'cut'; ids: string[]} | null>(null);
+
+  // Modals & Sheets
+  const [inspectorNode, setInspectorNode] = useState<BookmarkNode | null>(null);
+  const [browserNode, setBrowserNode] = useState<BookmarkNode | null>(null);
+  const [addEditState, setAddEditState] = useState<{
+    open: boolean;
+    mode: 'add' | 'edit';
+    initialType: BookmarkNodeType;
+    editingNode: BookmarkNode | null;
+    overrideAnchor: BookmarkNode | null;
+  }>({
+    open: false,
+    mode: 'add',
+    initialType: 'bookmark',
+    editingNode: null,
+    overrideAnchor: null,
+  });
+  const [folderPickerState, setFolderPickerState] = useState<{
+    open: boolean;
+    action: 'move' | 'paste';
+    targetIds: string[];
+  }>({open: false, action: 'move', targetIds: []});
+  const [iebModal, setIebModal] = useState<{open: boolean; tab: IEBTab}>({
+    open: false,
+    tab: 'import',
+  });
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [topMenuOpen, setTopMenuOpen] = useState(false);
+  const [batchModalOpen, setBatchModalOpen] = useState(false);
+  const [confirmDeleteTarget, setConfirmDeleteTarget] = useState<{
+    ids: string[];
+    singleTitle?: string;
+  } | null>(null);
+
+  // Worker Progress & Reports
+  const [isBusy, setIsBusy] = useState(false);
+  const [progressPercent, setProgressPercent] = useState(0);
+  const [progressProcessed, setProgressProcessed] = useState(0);
+  const [lastImportReport, setLastImportReport] = useState<ImportReport | null>(null);
+  const [conflictReport, setConflictReport] = useState<ExportConflictReport | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // Pointer Drag-and-Drop State
+  const [dragState, setDragState] = useState<{
+    active: boolean;
+    draggedIds: string[];
+    label: string;
+    x: number;
+    y: number;
+    hoverFolderId: string | null;
+    hoverRowId: string | null;
+    hoverEdge: 'before' | 'after' | null;
+  } | null>(null);
+  const pointerPosRef = useRef<{x: number; y: number}>({x: 0, y: 0});
+  const latestDragRef = useRef(dragState);
+  latestDragRef.current = dragState;
+
+  const showToast = useCallback((msg: string) => {
+    setToastMsg(msg);
+    window.setTimeout(() => {
+      setToastMsg((cur) => (cur === msg ? null : cur));
+    }, 2800);
+  }, []);
+
+  // Load DB + Settings on boot
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const [savedSettings, loadedNodes] = await Promise.all([loadSettings(), getAllNodes()]);
+        if (!alive) return;
+        if (savedSettings) {
+          const clean = sanitizeSettings(savedSettings);
+          setSettings((prev) => ({
+            ...prev,
+            ...clean,
+            columnWidths: {...DEFAULT_COLUMN_WIDTHS, ...(clean.columnWidths || {})},
+          }));
+        }
+        setNodes(loadedNodes);
+        void requestPersistentStorage();
+      } finally {
+        if (alive) setIsLoaded(true);
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // Apply Theme & UI Scale to root element
+  useEffect(() => {
+    const root = document.documentElement;
+    if (settings.theme === 'dark') root.classList.add('dark');
+    else root.classList.remove('dark');
+    root.style.setProperty('--ui-scale', String(settings.uiScale));
+    document.documentElement.lang = settings.language;
+  }, [settings.theme, settings.uiScale, settings.language]);
+
+  const updateSettings = useCallback((patch: Partial<AppSettings>) => {
+    setSettings((prev) => {
+      const next = {...prev, ...patch};
+      void saveSettings(next);
+      return next;
+    });
+  }, []);
+
+  // Build Tree Index (O(N))
+  const index = useMemo(() => buildTreeIndex(nodes), [nodes]);
+
+  const breadcrumbs = useMemo(
+    () => getBreadcrumbs(index, currentFolderId),
+    [index, currentFolderId]
+  );
+
+  // Compute displayed items (either search results or sorted current folder children)
+  const displayedItems = useMemo(() => {
+    const q = deferredSearch.trim();
+    if (q) {
+      const matched = searchNodes(nodes, index, q, searchAllVault ? null : currentFolderId);
+      return sortNodesList(
+        matched,
+        settings.sortField === 'order' ? 'title' : settings.sortField,
+        settings.sortDirection
+      );
+    }
+    const childIds = index.childrenMap.get(currentFolderId) || [];
+    const childNodes: BookmarkNode[] = [];
+    for (const id of childIds) {
+      const n = index.nodeMap.get(id);
+      if (n) childNodes.push(n);
+    }
+    return sortNodesList(childNodes, settings.sortField, settings.sortDirection);
+  }, [
+    nodes,
+    index,
+    deferredSearch,
+    searchAllVault,
+    currentFolderId,
+    settings.sortField,
+    settings.sortDirection,
+  ]);
+
+  const anchorNode = useMemo(
+    () => (anchorId ? index.nodeMap.get(anchorId) ?? null : null),
+    [anchorId, index]
+  );
+
+  const lang = settings.language;
+
+  // Apply batch node updates to React state + IndexedDB
+  const applyNodeChanges = useCallback(
+    async (upserts: BookmarkNode[], deleteIds: string[] = []) => {
+      if (upserts.length === 0 && deleteIds.length === 0) return;
+      const upsertMap = new Map(upserts.map((n) => [n.id, n]));
+      const deleteSet = new Set(deleteIds);
+
+      setNodes((prev) => {
+        const next: BookmarkNode[] = [];
+        for (const n of prev) {
+          if (deleteSet.has(n.id)) continue;
+          const updated = upsertMap.get(n.id);
+          if (updated) {
+            next.push(updated);
+            upsertMap.delete(n.id);
+          } else {
+            next.push(n);
+          }
+        }
+        upsertMap.forEach((n) => next.push(n));
+        return next;
+      });
+
+      await Promise.all([
+        upserts.length > 0 ? putNodesBatch(upserts) : Promise.resolve(),
+        deleteIds.length > 0 ? deleteNodesBatch(deleteIds) : Promise.resolve(),
+      ]);
+    },
+    []
+  );
+
+  // Navigation
+  const handleSelectFolder = useCallback(
+    (folderId: string) => {
+      setCurrentFolderId(folderId);
+      setIsMobileTreeOpen(false);
+      // Expand ancestors in tree
+      const crumbs = getBreadcrumbs(index, folderId);
+      if (crumbs.length > 0) {
+        setExpandedFolders((prev) => {
+          const next = new Set(prev);
+          crumbs.forEach((c) => next.add(c.id));
+          return next;
+        });
+      }
+    },
+    [index]
+  );
+
+  const handleToggleExpand = useCallback((folderId: string) => {
+    setExpandedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(folderId)) next.delete(folderId);
+      else next.add(folderId);
+      return next;
+    });
+  }, []);
+
+  // Sorting & Column Widths
+  const handleToggleSort = useCallback(
+    (field: SortField) => {
+      if (settings.sortField === field) {
+        if (settings.sortDirection === 'asc') {
+          updateSettings({sortDirection: 'desc'});
+        } else {
+          updateSettings({sortField: 'order', sortDirection: 'asc'});
+        }
+      } else {
+        updateSettings({sortField: field, sortDirection: 'asc'});
+      }
+    },
+    [settings.sortField, settings.sortDirection, updateSettings]
+  );
+
+  const handleColumnWidthChange = useCallback(
+    (col: ColumnId, newWidth: number) => {
+      updateSettings({
+        columnWidths: {...settings.columnWidths, [col]: Math.round(newWidth)},
+      });
+    },
+    [settings.columnWidths, updateSettings]
+  );
+
+  // Batch selection
+  const handleToggleBatchSelect = useCallback(
+    (id: string, shiftKey?: boolean) => {
+      const idx = displayedItems.findIndex((x) => x.id === id);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        if (shiftKey && lastToggledIndexRef.current !== null && idx !== -1) {
+          const lo = Math.min(lastToggledIndexRef.current, idx);
+          const hi = Math.max(lastToggledIndexRef.current, idx);
+          for (let i = lo; i <= hi; i++) {
+            next.add(displayedItems[i].id);
+          }
+        } else {
+          if (next.has(id)) next.delete(id);
+          else next.add(id);
+        }
+        return next;
+      });
+      if (idx !== -1) lastToggledIndexRef.current = idx;
+    },
+    [displayedItems]
+  );
+
+  // Add / Edit Submit
+  const handleAddEditSubmit = useCallback(
+    async (payload: {
+      type: BookmarkNodeType;
+      title: string;
+      url: string;
+      tags: string[];
+      keyword: string;
+      description: string;
+      iconUri: string;
+      position: InsertionPosition;
+    }) => {
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (addEditState.mode === 'edit' && addEditState.editingNode) {
+        const updated: BookmarkNode = {
+          ...addEditState.editingNode,
+          title: payload.title,
+          url: payload.type === 'bookmark' ? payload.url : undefined,
+          tags: payload.tags.length > 0 ? payload.tags : undefined,
+          keyword: payload.keyword || undefined,
+          description: payload.description || undefined,
+          iconUri: payload.iconUri || undefined,
+          isSpecialPlace: payload.url.startsWith('place:'),
+          lastModified: nowSec,
+        };
+        setAddEditState((s) => ({...s, open: false}));
+        await applyNodeChanges([updated]);
+        return;
+      }
+
+      const newNode: BookmarkNode = {
+        id: createNodeId(),
+        parentId: currentFolderId,
+        order: 0,
+        type: payload.type,
+        title: payload.title,
+        url: payload.type === 'bookmark' ? payload.url : undefined,
+        tags: payload.tags.length > 0 ? payload.tags : undefined,
+        keyword: payload.keyword || undefined,
+        description: payload.description || undefined,
+        iconUri: payload.iconUri || undefined,
+        isSpecialPlace: payload.type === 'bookmark' && payload.url.startsWith('place:'),
+        addDate: nowSec,
+        lastModified: nowSec,
+      };
+
+      const effAnchor = addEditState.overrideAnchor ?? anchorNode;
+      const updates = computeInsertionUpdates(
+        index,
+        [newNode],
+        currentFolderId,
+        effAnchor?.id ?? null,
+        payload.position
+      );
+      setAddEditState((s) => ({...s, open: false}));
+      await applyNodeChanges(updates);
+      setAnchorId(newNode.id);
+    },
+    [addEditState, anchorNode, applyNodeChanges, currentFolderId, index]
+  );
+
+  // Move / Paste Helpers
+  const moveNodesIntoFolder = useCallback(
+    async (
+      sourceIds: string[],
+      targetFolderId: string,
+      siblingId?: string,
+      edge: 'before' | 'after' = 'after'
+    ) => {
+      const validIds = sourceIds.filter((srcId) => {
+        const src = index.nodeMap.get(srcId);
+        if (!src) return false;
+        if (src.type === 'folder' && isDescendantOrSelf(index, targetFolderId, srcId)) {
+          return false;
+        }
+        return true;
+      });
+      if (validIds.length === 0) return;
+
+      const movingNodes = validIds
+        .map((id) => index.nodeMap.get(id)!)
+        .filter(Boolean);
+
+      let updates: BookmarkNode[];
+      if (siblingId) {
+        if (settings.sortField !== 'order') {
+          updateSettings({sortField: 'order', sortDirection: 'asc'});
+        }
+        updates = computeInsertionUpdates(
+          index,
+          movingNodes,
+          targetFolderId,
+          siblingId,
+          edge === 'before' ? 'above-selected' : 'below-selected'
+        );
+      } else {
+        updates = computeInsertionUpdates(
+          index,
+          movingNodes,
+          targetFolderId,
+          null,
+          'folder-end'
+        );
+      }
+
+      await applyNodeChanges(updates);
+      setSelectedIds(new Set());
+      setBatchMode(false);
+    },
+    [applyNodeChanges, index, settings.sortField, updateSettings]
+  );
+
+  const handlePaste = useCallback(
+    async (targetFolderId: string, belowAnchorId: string | null) => {
+      if (!clipboard || clipboard.ids.length === 0) return;
+      if (clipboard.mode === 'cut') {
+        await moveNodesIntoFolder(clipboard.ids, targetFolderId, belowAnchorId ?? undefined);
+        setClipboard(null);
+      } else {
+        const {topLevelClones, nestedClones} = cloneSubtreesForPaste(index, clipboard.ids);
+        if (topLevelClones.length === 0) return;
+        const pos: InsertionPosition = belowAnchorId ? 'below-selected' : 'folder-end';
+        const topUpdates = computeInsertionUpdates(
+          index,
+          topLevelClones,
+          targetFolderId,
+          belowAnchorId,
+          pos
+        );
+        await applyNodeChanges([...topUpdates, ...nestedClones]);
+      }
+      showToast(formatT(lang, 'paste'));
+    },
+    [applyNodeChanges, clipboard, index, lang, moveNodesIntoFolder, showToast]
+  );
+
+  const handleDeleteIds = useCallback(
+    async (rootIds: string[]) => {
+      const allIds = collectSubtreeIds(index, rootIds);
+      if (allIds.length === 0) return;
+      if (allIds.includes(currentFolderId)) {
+        setCurrentFolderId(ROOT_ID);
+      }
+      if (anchorId && allIds.includes(anchorId)) {
+        setAnchorId(null);
+      }
+      setSelectedIds(new Set());
+      setBatchMode(false);
+      await applyNodeChanges([], allIds);
+    },
+    [anchorId, applyNodeChanges, currentFolderId, index]
+  );
+
+  const handleBatchTagsUpdate = useCallback(
+    async (addTags: string[], removeTags: string[]) => {
+      const removeSet = new Set(removeTags.map((t) => t.toLowerCase()));
+      const upserts: BookmarkNode[] = [];
+      const nowSec = Math.floor(Date.now() / 1000);
+      selectedIds.forEach((id) => {
+        const n = index.nodeMap.get(id);
+        if (!n || n.type !== 'bookmark') return;
+        const cur = (n.tags || []).filter((t) => !removeSet.has(t.toLowerCase()));
+        for (const a of addTags) {
+          if (!cur.some((x) => x.toLowerCase() === a.toLowerCase())) cur.push(a);
+        }
+        upserts.push({
+          ...n,
+          tags: cur.length > 0 ? cur : undefined,
+          lastModified: nowSec,
+        });
+      });
+      await applyNodeChanges(upserts);
+    },
+    [applyNodeChanges, index, selectedIds]
+  );
+
+  // Pointer Drag-and-Drop (Android Touch + Mouse) + Smooth Auto-Scroll
+  const handlePointerDragStart = useCallback(
+    (node: BookmarkNode, clientX: number, clientY: number) => {
+      const draggedIds =
+        selectedIds.has(node.id) && selectedIds.size > 1
+          ? Array.from(selectedIds)
+          : [node.id];
+      const label =
+        draggedIds.length > 1
+          ? `${draggedIds.length} ${formatT(lang, 'itemsCount')}`
+          : node.title || node.url || '───';
+      pointerPosRef.current = {x: clientX, y: clientY};
+      setDragState({
+        active: true,
+        draggedIds,
+        label,
+        x: clientX,
+        y: clientY,
+        hoverFolderId: null,
+        hoverRowId: null,
+        hoverEdge: null,
+      });
+    },
+    [lang, selectedIds]
+  );
+
+  useEffect(() => {
+    if (!dragState?.active) return;
+
+    const evaluateHit = (x: number, y: number) => {
+      const draggedIds = latestDragRef.current?.draggedIds || [];
+      const els = document.elementsFromPoint(x, y);
+      let hoverFolderId: string | null = null;
+      let hoverRowId: string | null = null;
+      let hoverEdge: 'before' | 'after' | null = null;
+
+      for (const el of els) {
+        const rid = el.getAttribute('data-drop-row-id');
+        if (rid && !draggedIds.includes(rid)) {
+          const rect = el.getBoundingClientRect();
+          const relY = rect.height > 0 ? (y - rect.top) / rect.height : 0.5;
+          const nType = el.getAttribute('data-node-type');
+          if (nType === 'folder' && relY >= 0.22 && relY <= 0.78) {
+            hoverFolderId = rid;
+          } else {
+            hoverRowId = rid;
+            hoverEdge = relY < 0.5 ? 'before' : 'after';
+          }
+          break;
+        }
+        const fid = el.getAttribute('data-drop-folder-id');
+        if (fid && !draggedIds.includes(fid)) {
+          hoverFolderId = fid;
+          break;
+        }
+      }
+
+      setDragState((prev) =>
+        prev
+          ? {
+              ...prev,
+              x,
+              y,
+              hoverFolderId,
+              hoverRowId,
+              hoverEdge,
+            }
+          : null
+      );
+    };
+
+    const onMove = (e: PointerEvent) => {
+      pointerPosRef.current = {x: e.clientX, y: e.clientY};
+      evaluateHit(e.clientX, e.clientY);
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.cancelable) e.preventDefault();
+      const touch = e.touches[0];
+      if (!touch) return;
+      pointerPosRef.current = {x: touch.clientX, y: touch.clientY};
+      evaluateHit(touch.clientX, touch.clientY);
+    };
+
+    const onContextMenuBlock = (e: MouseEvent) => {
+      e.preventDefault();
+    };
+
+    let dropped = false;
+    const onUp = () => {
+      if (dropped) return;
+      dropped = true;
+      const cur = latestDragRef.current;
+      setDragState(null);
+      if (!cur) return;
+      if (cur.hoverFolderId) {
+        void moveNodesIntoFolder(cur.draggedIds, cur.hoverFolderId);
+      } else if (cur.hoverRowId && cur.hoverEdge) {
+        const targetRow = index.nodeMap.get(cur.hoverRowId);
+        if (targetRow) {
+          const pid = targetRow.parentId ?? ROOT_ID;
+          void moveNodesIntoFolder(cur.draggedIds, pid, targetRow.id, cur.hoverEdge);
+        }
+      }
+    };
+
+    // Smooth auto-scroll animation loop when dragging near top or bottom edge
+    let rafId = 0;
+    const autoScrollStep = () => {
+      const {x, y} = pointerPosRef.current;
+      const scrollContainers = document.querySelectorAll<HTMLElement>(
+        '[data-list-scroll="true"], [data-tree-scroll="true"]'
+      );
+      let didScroll = false;
+      scrollContainers.forEach((sc) => {
+        const rect = sc.getBoundingClientRect();
+        if (x < rect.left || x > rect.right || y < rect.top - 24 || y > rect.bottom + 24) return;
+        const edgeZone = 58;
+        if (y - rect.top < edgeZone) {
+          const strength = Math.max(0.2, 1 - Math.max(0, y - rect.top) / edgeZone);
+          sc.scrollTop -= Math.round(strength * 14);
+          didScroll = true;
+        } else if (rect.bottom - y < edgeZone) {
+          const strength = Math.max(0.2, 1 - Math.max(0, rect.bottom - y) / edgeZone);
+          sc.scrollTop += Math.round(strength * 14);
+          didScroll = true;
+        }
+      });
+      if (didScroll) {
+        evaluateHit(x, y);
+      }
+      rafId = window.requestAnimationFrame(autoScrollStep);
+    };
+    rafId = window.requestAnimationFrame(autoScrollStep);
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('touchmove', onTouchMove, {passive: false});
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('touchend', onUp);
+    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('touchcancel', onUp);
+    window.addEventListener('contextmenu', onContextMenuBlock);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('touchend', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      window.removeEventListener('touchcancel', onUp);
+      window.removeEventListener('contextmenu', onContextMenuBlock);
+    };
+  }, [dragState?.active, index.nodeMap, moveNodesIntoFolder]);
+
+  // Tree Pane Touch Resizer (Landscape / Tablet)
+  const treeResizeRef = useRef<{startX: number; startW: number} | null>(null);
+
+  const handleImportFile = useCallback(
+    async (file: File, mode: 'replace' | 'append') => {
+      setIsBusy(true);
+      setProgressPercent(2);
+      setProgressProcessed(0);
+      try {
+        const res = await runWorkerTask<
+          Extract<WorkerResponse, {type: 'PARSE_RESULT'}>
+        >(
+          {action: 'PARSE_FILE', file, fileName: file.name},
+          (percent, processed) => {
+            setProgressPercent(percent);
+            setProgressProcessed(processed);
+          }
+        );
+
+        setLastImportReport(res.report);
+        let finalNodes = res.nodes;
+        if (mode === 'append') {
+          const wrapperId = createNodeId();
+          const nowSec = Math.floor(Date.now() / 1000);
+          const rootChildren = index.childrenMap.get(ROOT_ID) || [];
+          const wrapperFolder: BookmarkNode = {
+            id: wrapperId,
+            parentId: ROOT_ID,
+            order: rootChildren.length,
+            type: 'folder',
+            title: file.name.replace(/\.(html|htm|json)$/i, '') || 'Import',
+            addDate: nowSec,
+            lastModified: nowSec,
+          };
+          finalNodes = [
+            wrapperFolder,
+            ...res.nodes.map((n) => ({
+              ...n,
+              parentId: !n.parentId || n.parentId === ROOT_ID ? wrapperId : n.parentId,
+            })),
+          ];
+          await putIconsBatch(res.icons);
+          await putNodesBatch(finalNodes, (p) => setProgressPercent(92 + Math.round(p * 0.08)));
+          setNodes((prev) => [...prev, ...finalNodes]);
+          setCurrentFolderId(wrapperId);
+          void requestPersistentStorage();
+        } else {
+          clearIconMemoryCache();
+          await replaceAllBookmarkData(finalNodes, res.icons, (p) =>
+            setProgressPercent(92 + Math.round(p * 0.08))
+          );
+          setNodes(finalNodes);
+          setCurrentFolderId(ROOT_ID);
+          setAnchorId(null);
+          setSelectedIds(new Set());
+          if (res.restoredSettings) {
+            updateSettings(sanitizeSettings(res.restoredSettings));
+          }
+        }
+        setConflictReport(null);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Import error');
+      } finally {
+        setIsBusy(false);
+        setProgressPercent(0);
+      }
+    },
+    [index.childrenMap, showToast, updateSettings]
+  );
+
+  const handleAnalyzeExport = useCallback(
+    async (target: BrowserTarget) => {
+      setIsBusy(true);
+      setProgressPercent(25);
+      try {
+        const res = await runWorkerTask<
+          Extract<WorkerResponse, {type: 'ANALYZE_RESULT'}>
+        >({action: 'ANALYZE_EXPORT', nodes, target});
+        setConflictReport(res.report);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Analyze error');
+      } finally {
+        setIsBusy(false);
+        setProgressPercent(0);
+      }
+    },
+    [nodes, showToast]
+  );
+
+  const handleRunExport = useCallback(
+    async (target: BrowserTarget, options: ExportConflictOptions) => {
+      setIsBusy(true);
+      setProgressPercent(10);
+      try {
+        const iconsList = await getAllIcons();
+        const iconsDict: Record<string, string> = {};
+        for (const ic of iconsList) iconsDict[ic.hash] = ic.dataUri;
+
+        const res = await runWorkerTask<
+          Extract<WorkerResponse, {type: 'EXPORT_RESULT'}>
+        >(
+          {
+            action: 'SERIALIZE_EXPORT',
+            nodes,
+            icons: iconsDict,
+            target,
+            options,
+          },
+          (percent, processed) => {
+            setProgressPercent(percent);
+            setProgressProcessed(processed);
+          }
+        );
+
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        triggerFileDownload(
+          res.html,
+          `bookmarks_${target}_${dateStamp}.html`,
+          'text/html;charset=utf-8'
+        );
+        showToast(lang === 'ru' ? 'Файл экспорта сформирован' : 'Export file downloaded');
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Export error');
+      } finally {
+        setIsBusy(false);
+        setProgressPercent(0);
+      }
+    },
+    [lang, nodes, showToast]
+  );
+
+  const handleExportBackup = useCallback(async () => {
+    setIsBusy(true);
+    setProgressPercent(20);
+    try {
+      const icons = await getAllIcons();
+      const res = await runWorkerTask<
+        Extract<WorkerResponse, {type: 'BACKUP_RESULT'}>
+      >({
+        action: 'BUILD_BACKUP',
+        nodes,
+        icons,
+        settings: settings as unknown as Record<string, unknown>,
+      });
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      triggerFileDownload(
+        res.json,
+        `linkloom_backup_${dateStamp}.bmvault.json`,
+        'application/json;charset=utf-8'
+      );
+      showToast(lang === 'ru' ? 'Резервная копия сохранена' : 'Backup downloaded');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Backup error');
+    } finally {
+      setIsBusy(false);
+      setProgressPercent(0);
+    }
+  }, [lang, nodes, settings, showToast]);
+
+  const handleClearDatabase = useCallback(async () => {
+    clearIconMemoryCache();
+    await clearAllBookmarkData();
+    setNodes([]);
+    setCurrentFolderId(ROOT_ID);
+    setAnchorId(null);
+    setSelectedIds(new Set());
+    setLastImportReport(null);
+    setConflictReport(null);
+  }, []);
+
+  const currentFolderParentId =
+    currentFolderId !== ROOT_ID ? index.nodeMap.get(currentFolderId)?.parentId ?? ROOT_ID : null;
+
+  return (
+    <div
+      className="flex h-full w-full flex-col overflow-hidden"
+      style={{backgroundColor: 'var(--bg-canvas)', color: 'var(--text-main)'}}
+    >
+      <OfflineIndicator lang={lang} />
+
+      {/* Top App Bar (compact <=56px) */}
+      <header
+        className="flex h-[54px] shrink-0 items-center justify-between gap-2 border-b px-2.5 sm:px-3"
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <div className="flex min-w-0 items-center gap-1.5">
+          {/* Mobile Drawer Trigger */}
+          <button
+            type="button"
+            onClick={() => setIsMobileTreeOpen(true)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl md:hidden"
+            style={{color: 'var(--text-main)'}}
+            aria-label={formatT(lang, 'folders')}
+          >
+            <FolderTree className="h-5 w-5" style={{color: 'var(--accent)'}} />
+          </button>
+
+          {/* Tablet Landscape Sidebar Toggle */}
+          <button
+            type="button"
+            onClick={() => setIsTabletTreeVisible((v) => !v)}
+            className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl md:flex"
+            style={{
+              backgroundColor: isTabletTreeVisible ? 'var(--accent-soft)' : 'transparent',
+              color: 'var(--accent)',
+            }}
+            aria-label={formatT(lang, 'folders')}
+          >
+            <FolderTree className="h-5 w-5" />
+          </button>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h1 className="truncate text-sm font-bold tracking-tight sm:text-base">
+                {formatT(lang, 'appTitle')}
+              </h1>
+              <span
+                className="font-mono-tabular rounded-lg px-1.5 py-0.5 text-[11px] font-semibold"
+                style={{backgroundColor: 'var(--accent-soft)', color: 'var(--accent)'}}
+              >
+                {index.totalBookmarks.toLocaleString()}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Tablet inline search */}
+        <div
+          className="hidden h-10 max-w-md flex-1 items-center gap-2 rounded-xl border px-3 md:flex"
+          style={{backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)'}}
+        >
+          <Search className="h-4 w-4 shrink-0" style={{color: 'var(--text-muted)'}} />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={formatT(lang, 'searchPlaceholder')}
+            className="w-full bg-transparent text-xs outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="flex h-8 w-8 items-center justify-center rounded-lg"
+              style={{color: 'var(--text-muted)'}}
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Right utility actions */}
+        <div className="flex shrink-0 items-center gap-1">
+          <PWAInstallButton lang={lang} />
+
+          <button
+            type="button"
+            onClick={() => setSearchOpen((v) => !v)}
+            className="flex h-11 w-11 items-center justify-center rounded-xl md:hidden"
+            style={{
+              backgroundColor: searchOpen || searchQuery ? 'var(--accent-soft)' : 'transparent',
+              color: searchOpen || searchQuery ? 'var(--accent)' : 'var(--text-main)',
+            }}
+            aria-label="Search"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => updateSettings({theme: settings.theme === 'dark' ? 'light' : 'dark'})}
+            className="flex h-10 w-10 items-center justify-center rounded-xl"
+            style={{color: 'var(--text-main)'}}
+            aria-label={formatT(lang, 'themeLabel')}
+          >
+            {settings.theme === 'dark' ? (
+              <Sun className="h-4 w-4" style={{color: 'var(--accent)'}} />
+            ) : (
+              <Moon className="h-4 w-4" style={{color: 'var(--accent)'}} />
+            )}
+          </button>
+
+          {/* Top General Menu (Language, Import/Export, Batch toggle, Settings) */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setTopMenuOpen((v) => !v)}
+              className="flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold"
+              style={{
+                borderColor: batchMode || topMenuOpen ? 'var(--accent)' : 'var(--border-subtle)',
+                backgroundColor: batchMode || topMenuOpen ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+                color: batchMode ? 'var(--accent)' : 'var(--text-main)',
+              }}
+              aria-label={formatT(lang, 'menu')}
+            >
+              <Menu className="h-4 w-4" />
+              <span className="hidden sm:inline">{formatT(lang, 'menu')}</span>
+            </button>
+
+            {topMenuOpen && (
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setTopMenuOpen(false)}
+                />
+                <div
+                  className="absolute right-0 z-50 mt-2 w-60 space-y-1 rounded-2xl border p-2 shadow-xl"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-strong)',
+                    color: 'var(--text-main)',
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setBatchMode((v) => {
+                        if (v) setSelectedIds(new Set());
+                        return !v;
+                      });
+                      setTopMenuOpen(false);
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-semibold"
+                    style={{
+                      backgroundColor: batchMode ? 'var(--accent-soft)' : 'transparent',
+                      color: batchMode ? 'var(--accent)' : 'var(--text-main)',
+                    }}
+                  >
+                    <span className="flex items-center gap-2">
+                      <CheckSquare className="h-4 w-4" />
+                      <span>
+                        {batchMode ? formatT(lang, 'exitBatchSelect') : formatT(lang, 'batchSelect')}
+                      </span>
+                    </span>
+                    {batchMode && <span>✓</span>}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTopMenuOpen(false);
+                      setIebModal({open: true, tab: 'import'});
+                    }}
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-medium hover:opacity-90"
+                  >
+                    <ArrowRightLeft className="h-4 w-4" style={{color: 'var(--accent)'}} />
+                    <span>{formatT(lang, 'importExport')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateSettings({language: lang === 'ru' ? 'en' : 'ru'});
+                      setTopMenuOpen(false);
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-medium"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Languages className="h-4 w-4" style={{color: 'var(--accent)'}} />
+                      <span>{formatT(lang, 'languageLabel')}</span>
+                    </span>
+                    <span className="font-mono-tabular uppercase" style={{color: 'var(--accent)'}}>
+                      {lang}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTopMenuOpen(false);
+                      setSettingsOpen(true);
+                    }}
+                    className="flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-medium"
+                  >
+                    <Settings className="h-4 w-4" style={{color: 'var(--accent)'}} />
+                    <span>{formatT(lang, 'settings')}</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile collapsible search bar */}
+      {searchOpen && (
+        <div
+          className="flex items-center gap-2 border-b px-3 py-2 md:hidden"
+          style={{backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)'}}
+        >
+          <div
+            className="flex min-h-[42px] flex-1 items-center gap-2 rounded-xl border px-3"
+            style={{backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-strong)'}}
+          >
+            <Search className="h-4 w-4 shrink-0" style={{color: 'var(--text-muted)'}} />
+            <input
+              type="text"
+              autoFocus
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={formatT(lang, 'searchPlaceholder')}
+              className="w-full bg-transparent text-xs outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="flex h-8 w-8 items-center justify-center rounded-lg"
+                style={{color: 'var(--text-muted)'}}
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSearchAllVault((v) => !v)}
+            className="min-h-[42px] shrink-0 rounded-xl border px-2.5 text-[11px] font-semibold"
+            style={{
+              backgroundColor: searchAllVault ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+              borderColor: 'var(--border-strong)',
+              color: searchAllVault ? 'var(--accent)' : 'var(--text-main)',
+            }}
+          >
+            {searchAllVault
+              ? lang === 'ru'
+                ? 'Везде'
+                : 'All'
+              : lang === 'ru'
+              ? 'Папка'
+              : 'Folder'}
+          </button>
+        </div>
+      )}
+
+      {/* Main Split Workspace */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Tablet / Landscape Split Tree Sidebar */}
+        {isTabletTreeVisible && (
+          <aside
+            style={{
+              width: settings.treeWidth,
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-subtle)',
+            }}
+            className="hidden h-full shrink-0 border-r md:block"
+          >
+            <FolderTreePane
+              index={index}
+              lang={lang}
+              currentFolderId={currentFolderId}
+              expandedFolders={expandedFolders}
+              dragHoverFolderId={dragState?.hoverFolderId ?? null}
+              onSelectFolder={handleSelectFolder}
+              onToggleExpand={handleToggleExpand}
+              onDropIntoFolder={(fid) => {
+                if (dragState) void moveNodesIntoFolder(dragState.draggedIds, fid);
+              }}
+              uiScale={settings.uiScale}
+              isDraggingItem={!!dragState?.active}
+            />
+          </aside>
+        )}
+
+        {/* Touch Splitter between Tree and Table */}
+        {isTabletTreeVisible && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+              treeResizeRef.current = {startX: e.clientX, startW: settings.treeWidth};
+            }}
+            onPointerMove={(e) => {
+              const st = treeResizeRef.current;
+              if (!st) return;
+              const nextW = Math.max(180, Math.min(440, st.startW + (e.clientX - st.startX)));
+              updateSettings({treeWidth: Math.round(nextW)});
+            }}
+            onPointerUp={(e) => {
+              treeResizeRef.current = null;
+              try {
+                (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+              } catch {
+                // Ignore
+              }
+            }}
+            className="hidden w-3 shrink-0 cursor-col-resize touch-none items-center justify-center md:flex"
+            style={{backgroundColor: 'var(--bg-canvas)'}}
+          >
+            <span className="h-10 w-1 rounded-full" style={{backgroundColor: 'var(--border-strong)'}} />
+          </div>
+        )}
+
+        {/* Right Main Content Area */}
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+          {/* Breadcrumbs + Anchor Status + Quick Tablet Toolbar */}
+          <div
+            className="flex min-h-[42px] shrink-0 items-center justify-between gap-2 border-b px-2.5 py-1"
+            style={{backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)'}}
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs">
+              {currentFolderParentId && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectFolder(currentFolderParentId)}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+                  style={{color: 'var(--accent)'}}
+                  aria-label="Back"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  handleSelectFolder(ROOT_ID);
+                }}
+                className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold"
+                style={{
+                  color: currentFolderId === ROOT_ID ? 'var(--accent)' : 'var(--text-main)',
+                }}
+              >
+                <Home className="h-3.5 w-3.5" />
+                <span>{formatT(lang, 'allBookmarks')}</span>
+              </button>
+
+              {breadcrumbs.map((b, idx) => (
+                <React.Fragment key={b.id}>
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" />
+                  <button
+                    type="button"
+                    onClick={() => handleSelectFolder(b.id)}
+                    className="h-8 max-w-[140px] shrink-0 truncate rounded-lg px-1.5 font-medium"
+                    style={{
+                      color: idx === breadcrumbs.length - 1 ? 'var(--accent)' : 'var(--text-main)',
+                    }}
+                  >
+                    {b.title}
+                  </button>
+                </React.Fragment>
+              ))}
+            </div>
+
+            {/* Tablet action buttons (Select multiple replaces Columns & Import/Export moved to top menu) */}
+            <div className="hidden shrink-0 items-center gap-1.5 md:flex">
+              {clipboard && (
+                <button
+                  type="button"
+                  onClick={() => void handlePaste(currentFolderId, anchorId)}
+                  className="flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold"
+                  style={{
+                    borderColor: 'var(--accent)',
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--accent)',
+                  }}
+                >
+                  <ClipboardPaste className="h-3.5 w-3.5" />
+                  <span>
+                    {anchorId ? formatT(lang, 'pasteBelow') : formatT(lang, 'paste')} ({clipboard.ids.length})
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() =>
+                  setBatchMode((v) => {
+                    if (v) setSelectedIds(new Set());
+                    return !v;
+                  })
+                }
+                className="flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold"
+                style={{
+                  borderColor: batchMode ? 'var(--accent)' : 'var(--border-subtle)',
+                  backgroundColor: batchMode ? 'var(--accent-soft)' : 'var(--bg-elevated)',
+                  color: batchMode ? 'var(--accent)' : 'var(--text-main)',
+                }}
+              >
+                <CheckSquare className="h-3.5 w-3.5" style={{color: 'var(--accent)'}} />
+                <span>
+                  {batchMode ? formatT(lang, 'exitBatchSelect') : formatT(lang, 'batchSelect')}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setAddEditState({
+                    open: true,
+                    mode: 'add',
+                    initialType: 'bookmark',
+                    editingNode: null,
+                    overrideAnchor: null,
+                  })
+                }
+                className="flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold"
+                style={{backgroundColor: 'var(--accent)', color: 'var(--accent-fg)'}}
+              >
+                <Plus className="h-4 w-4" />
+                <span>{formatT(lang, 'add')}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Content Area: Empty Onboarding OR Virtualized List/Table */}
+          {isLoaded && nodes.length === 0 && !searchQuery ? (
+            <div className="flex flex-1 items-center justify-center p-4">
+              <div
+                className="w-full max-w-md space-y-4 rounded-2xl border p-5 text-center shadow-sm"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor: 'var(--border-strong)',
+                }}
+              >
+                <div
+                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
+                  style={{backgroundColor: 'var(--accent-soft)', color: 'var(--accent)'}}
+                >
+                  <FileUp className="h-7 w-7" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold">{formatT(lang, 'emptyTitle')}</h2>
+                  <p className="mt-1.5 text-xs leading-relaxed" style={{color: 'var(--text-muted)'}}>
+                    {formatT(lang, 'emptyDesc')}
+                  </p>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIebModal({open: true, tab: 'import'})}
+                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold"
+                    style={{backgroundColor: 'var(--accent)', color: 'var(--accent-fg)'}}
+                  >
+                    <FileUp className="h-4 w-4" />
+                    <span>{formatT(lang, 'importFileBtn')}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAddEditState({
+                        open: true,
+                        mode: 'add',
+                        initialType: 'bookmark',
+                        editingNode: null,
+                        overrideAnchor: null,
+                      })
+                    }
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold"
+                    style={{color: 'var(--accent)'}}
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>{formatT(lang, 'addItem')}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <BookmarkListTable
+              items={displayedItems}
+              index={index}
+              lang={lang}
+              uiScale={settings.uiScale}
+              visibleColumns={settings.visibleColumns}
+              columnWidths={settings.columnWidths}
+              sortField={settings.sortField}
+              sortDirection={settings.sortDirection}
+              anchorId={anchorId}
+              selectedIds={selectedIds}
+              batchMode={batchMode}
+              isSearchActive={!!deferredSearch.trim()}
+              isDraggingItem={!!dragState?.active}
+              dragHoverFolderId={dragState?.hoverFolderId ?? null}
+              dragHoverRowId={dragState?.hoverRowId ?? null}
+              dragHoverEdge={dragState?.hoverEdge ?? null}
+              onChangeColumnWidth={handleColumnWidthChange}
+              onToggleSort={handleToggleSort}
+              onFocusAnchor={(n) => setAnchorId(n.id)}
+              onOpenFolder={handleSelectFolder}
+              onOpenBookmarkBrowserMenu={(n) => setBrowserNode(n)}
+              onOpenDetailsMenu={(n) => setInspectorNode(n)}
+              onToggleBatchSelect={handleToggleBatchSelect}
+              onPointerDragStart={handlePointerDragStart}
+            />
+          )}
+
+          {/* Batch Selection Sticky Thumb Bar */}
+          {(selectedIds.size > 0 || batchMode) && (
+            <div
+              className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-2"
+              style={{
+                backgroundColor: 'var(--bg-elevated)',
+                borderColor: 'var(--border-strong)',
+              }}
+            >
+              <div className="flex items-center gap-2 text-xs font-bold">
+                <span className="font-mono-tabular" style={{color: 'var(--accent)'}}>
+                  {formatT(lang, 'selectedCount')}: {selectedIds.size}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = new Set(selectedIds);
+                    displayedItems.forEach((it) => next.add(it.id));
+                    setSelectedIds(next);
+                  }}
+                  className="min-h-[34px] rounded-xl border px-2.5 text-[11px] font-semibold"
+                  style={{borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-surface)'}}
+                >
+                  {formatT(lang, 'selectAllInView')}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {selectedIds.size > 0 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setFolderPickerState({
+                          open: true,
+                          action: 'move',
+                          targetIds: Array.from(selectedIds),
+                        })
+                      }
+                      className="flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 text-xs font-semibold"
+                      style={{borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)'}}
+                      aria-label={formatT(lang, 'move')}
+                      title={formatT(lang, 'move')}
+                    >
+                      <FolderInput className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClipboard({mode: 'copy', ids: Array.from(selectedIds)});
+                        showToast(formatT(lang, 'copy'));
+                      }}
+                      className="flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 text-xs font-semibold"
+                      style={{borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)'}}
+                      aria-label={formatT(lang, 'copy')}
+                      title={formatT(lang, 'copy')}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setClipboard({mode: 'cut', ids: Array.from(selectedIds)});
+                        showToast(formatT(lang, 'cut'));
+                      }}
+                      className="flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 text-xs font-semibold"
+                      style={{borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)'}}
+                      aria-label={formatT(lang, 'cut')}
+                      title={formatT(lang, 'cut')}
+                    >
+                      <Scissors className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBatchModalOpen(true)}
+                      className="flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 text-xs font-semibold"
+                      style={{borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)'}}
+                      aria-label={formatT(lang, 'edit')}
+                      title={formatT(lang, 'edit')}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteTarget({ids: Array.from(selectedIds)})}
+                      className="flex min-h-[38px] items-center justify-center rounded-xl border border-red-500/40 bg-red-500/10 px-2.5 text-xs font-semibold text-red-600 dark:text-red-400"
+                      aria-label={formatT(lang, 'delete')}
+                      title={formatT(lang, 'delete')}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedIds(new Set());
+                    setBatchMode(false);
+                  }}
+                  className="flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 text-xs font-semibold"
+                  style={{borderColor: 'var(--border-subtle)'}}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Mobile Bottom Thumb-Zone Navigation Bar (<md) */}
+      <nav
+        className={`grid shrink-0 gap-1.5 border-t px-2 pt-1.5 pb-safe md:hidden ${
+          clipboard ? 'grid-cols-4' : 'grid-cols-3'
+        }`}
+        style={{
+          backgroundColor: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setIsMobileTreeOpen(true)}
+          className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium"
+          style={{color: 'var(--text-main)'}}
+        >
+          <FolderTree className="h-5 w-5" style={{color: 'var(--accent)'}} />
+          <span className="truncate">{formatT(lang, 'folders')}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIebModal({open: true, tab: 'import'})}
+          className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-medium"
+          style={{color: 'var(--text-main)'}}
+        >
+          <ArrowRightLeft className="h-5 w-5" style={{color: 'var(--accent)'}} />
+          <span className="max-w-full truncate">{formatT(lang, 'importExport')}</span>
+        </button>
+
+        {clipboard && (
+          <button
+            type="button"
+            onClick={() => void handlePaste(currentFolderId, anchorId)}
+            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold"
+            style={{backgroundColor: 'var(--accent-soft)', color: 'var(--accent)'}}
+          >
+            <ClipboardPaste className="h-5 w-5" />
+            <span className="truncate">
+              {formatT(lang, 'paste')} ({clipboard.ids.length})
+            </span>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() =>
+            setAddEditState({
+              open: true,
+              mode: 'add',
+              initialType: 'bookmark',
+              editingNode: null,
+              overrideAnchor: null,
+            })
+          }
+          className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold"
+          style={{backgroundColor: 'var(--accent)', color: 'var(--accent-fg)'}}
+        >
+          <Plus className="h-5 w-5" />
+          <span className="truncate">{formatT(lang, 'add')}</span>
+        </button>
+      </nav>
+
+      {/* Mobile Slide-Over Folder Tree Drawer */}
+      {isMobileTreeOpen && (
+        <div
+          className="fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm md:hidden"
+          onClick={() => setIsMobileTreeOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full w-[84%] max-w-[330px] flex-col rounded-r-3xl border-r shadow-2xl"
+            style={{
+              backgroundColor: 'var(--bg-surface)',
+              borderColor: 'var(--border-strong)',
+            }}
+          >
+            <div
+              className="flex h-[54px] items-center justify-between border-b px-4"
+              style={{borderColor: 'var(--border-subtle)'}}
+            >
+              <span className="text-sm font-bold">{formatT(lang, 'folders')}</span>
+              <button
+                type="button"
+                onClick={() => setIsMobileTreeOpen(false)}
+                className="flex h-10 w-10 items-center justify-center rounded-xl"
+                style={{color: 'var(--text-muted)'}}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1">
+              <FolderTreePane
+                index={index}
+                lang={lang}
+                currentFolderId={currentFolderId}
+                expandedFolders={expandedFolders}
+                dragHoverFolderId={dragState?.hoverFolderId ?? null}
+                onSelectFolder={handleSelectFolder}
+                onToggleExpand={handleToggleExpand}
+                uiScale={settings.uiScale}
+                isDraggingItem={false}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating Touch Drag Badge */}
+      {dragState?.active && (
+        <div
+          className="pointer-events-none fixed z-[70] max-w-[260px] -translate-x-1/2 -translate-y-14 rounded-xl border px-3 py-1.5 text-xs font-bold shadow-xl"
+          style={{
+            left: dragState.x,
+            top: dragState.y,
+            backgroundColor: 'var(--accent)',
+            color: 'var(--accent-fg)',
+            borderColor: 'var(--border-strong)',
+          }}
+        >
+          <div className="truncate">{dragState.label}</div>
+          {dragState.hoverFolderId && (
+            <div className="truncate text-[10px] opacity-90">
+              {formatT(lang, 'dropIntoFolder', {
+                title:
+                  dragState.hoverFolderId === ROOT_ID
+                    ? formatT(lang, 'allBookmarks')
+                    : index.nodeMap.get(dragState.hoverFolderId)?.title || '',
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Toast Notification */}
+      {toastMsg && (
+        <div
+          className="pointer-events-none fixed bottom-20 left-1/2 z-[60] -translate-x-1/2 rounded-xl border px-4 py-2 text-xs font-semibold shadow-lg"
+          style={{
+            backgroundColor: 'var(--bg-elevated)',
+            borderColor: 'var(--accent)',
+            color: 'var(--text-main)',
+          }}
+        >
+          {toastMsg}
+        </div>
+      )}
+
+      {/* Modals & Sheets */}
+      <InspectorSheet
+        node={inspectorNode}
+        index={index}
+        lang={lang}
+        onClose={() => setInspectorNode(null)}
+        onOpenBrowser={(n) => setBrowserNode(n)}
+        onOpenFolder={handleSelectFolder}
+        onEdit={(n) =>
+          setAddEditState({
+            open: true,
+            mode: 'edit',
+            initialType: n.type,
+            editingNode: n,
+            overrideAnchor: null,
+          })
+        }
+        onMove={(n) => setFolderPickerState({open: true, action: 'move', targetIds: [n.id]})}
+        onCopy={(n) => {
+          setClipboard({mode: 'copy', ids: [n.id]});
+          showToast(formatT(lang, 'copy'));
+        }}
+        onCut={(n) => {
+          setClipboard({mode: 'cut', ids: [n.id]});
+          showToast(formatT(lang, 'cut'));
+        }}
+        onDelete={(n) =>
+          setConfirmDeleteTarget({ids: [n.id], singleTitle: n.title || n.url || '───'})
+        }
+        onAddBelow={(anchor, type) => {
+          setAnchorId(anchor.id);
+          setAddEditState({
+            open: true,
+            mode: 'add',
+            initialType: type,
+            editingNode: null,
+            overrideAnchor: anchor,
+          });
+        }}
+      />
+
+      <BrowserChooserModal
+        node={browserNode}
+        lang={lang}
+        onClose={() => setBrowserNode(null)}
+      />
+
+      <AddEditModal
+        isOpen={addEditState.open}
+        mode={addEditState.mode}
+        initialType={addEditState.initialType}
+        editingNode={addEditState.editingNode}
+        anchorNode={addEditState.overrideAnchor ?? anchorNode}
+        defaultPosition="below-selected"
+        lang={lang}
+        onClose={() => setAddEditState((s) => ({...s, open: false}))}
+        onSubmit={(payload) => void handleAddEditSubmit(payload)}
+      />
+
+      <FolderPickerModal
+        isOpen={folderPickerState.open}
+        index={index}
+        lang={lang}
+        excludedSubtreeIds={folderPickerState.targetIds}
+        onClose={() => setFolderPickerState((s) => ({...s, open: false}))}
+        onSelectTargetFolder={(fid) => {
+          const targets = folderPickerState.targetIds;
+          setFolderPickerState((s) => ({...s, open: false}));
+          void moveNodesIntoFolder(targets, fid);
+        }}
+      />
+
+      <ImportExportBackupModal
+        isOpen={iebModal.open}
+        initialTab={iebModal.tab}
+        lang={lang}
+        hasData={nodes.length > 0}
+        isBusy={isBusy}
+        progressPercent={progressPercent}
+        progressProcessed={progressProcessed}
+        lastImportReport={lastImportReport}
+        conflictReport={conflictReport}
+        onClose={() => setIebModal((s) => ({...s, open: false}))}
+        onImportFile={(file, mode) => void handleImportFile(file, mode)}
+        onAnalyzeExport={(target) => void handleAnalyzeExport(target)}
+        onRunExport={(target, opts) => void handleRunExport(target, opts)}
+        onExportBackup={() => void handleExportBackup()}
+        onImportBackupFile={(file, mode) => void handleImportFile(file, mode)}
+      />
+
+      <SettingsModal
+        isOpen={settingsOpen}
+        settings={settings}
+        onClose={() => setSettingsOpen(false)}
+        onUpdateSettings={updateSettings}
+        onClearDatabase={() => void handleClearDatabase()}
+      />
+
+      <BatchEditModal
+        isOpen={batchModalOpen}
+        selectedCount={selectedIds.size}
+        lang={lang}
+        onClose={() => setBatchModalOpen(false)}
+        onApplyTags={(addT, remT) => void handleBatchTagsUpdate(addT, remT)}
+      />
+
+      {/* Delete Confirm Modal (Single or Batch) */}
+      {confirmDeleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setConfirmDeleteTarget(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl border p-5 shadow-2xl"
+            style={{
+              backgroundColor: 'var(--bg-elevated)',
+              borderColor: 'var(--border-strong)',
+              color: 'var(--text-main)',
+            }}
+          >
+            <h3 className="text-base font-bold">{formatT(lang, 'delete')}</h3>
+            <p className="mt-2 text-xs leading-relaxed" style={{color: 'var(--text-muted)'}}>
+              {formatT(lang, 'deleteSelectedConfirm', {n: confirmDeleteTarget.ids.length})}
+              {confirmDeleteTarget.singleTitle && (
+                <>
+                  <br />
+                  <strong className="mt-1 block truncate" style={{color: 'var(--text-main)'}}>
+                    {confirmDeleteTarget.singleTitle}
+                  </strong>
+                </>
+              )}
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmDeleteTarget(null)}
+                className="min-h-[44px] flex-1 rounded-xl border text-xs font-semibold"
+                style={{borderColor: 'var(--border-strong)', backgroundColor: 'var(--bg-surface)'}}
+              >
+                {formatT(lang, 'cancel')}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const ids = confirmDeleteTarget.ids;
+                  setConfirmDeleteTarget(null);
+                  void handleDeleteIds(ids);
+                }}
+                className="min-h-[44px] flex-1 rounded-xl bg-red-600 text-xs font-semibold text-white"
+              >
+                {formatT(lang, 'delete')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
