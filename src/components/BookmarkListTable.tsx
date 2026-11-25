@@ -137,10 +137,25 @@ export const BookmarkListTable: React.FC<Props> = ({
   );
   const visibleSlice = items.slice(startIdx, endIdx);
 
+  // Column resize drag state (live local preview -> commit to settings/IDB on release)
+  const resizeStateRef = useRef<{
+    col: ColumnId;
+    startX: number;
+    startW: number;
+    currentW: number;
+    rafId: number;
+  } | null>(null);
+  const [resizingCol, setResizingCol] = useState<{col: ColumnId; width: number} | null>(null);
+
+  const effectiveWidths = useMemo(() => {
+    if (!resizingCol) return columnWidths;
+    return {...columnWidths, [resizingCol.col]: resizingCol.width};
+  }, [columnWidths, resizingCol]);
+
   const totalColsWidth = useMemo(() => {
-    const colsSum = visibleColumns.reduce((acc, col) => acc + (columnWidths[col] ?? 150), 0);
+    const colsSum = visibleColumns.reduce((acc, col) => acc + (effectiveWidths[col] ?? 150), 0);
     return Math.max(containerSize.width, colsSum + 88);
-  }, [visibleColumns, columnWidths, containerSize.width]);
+  }, [visibleColumns, effectiveWidths, containerSize.width]);
 
   // Long-press on row starts Drag-and-Drop (details open strictly via right '⋮' button)
   const longPressTimerRef = useRef<number | null>(null);
@@ -206,30 +221,44 @@ export const BookmarkListTable: React.FC<Props> = ({
     }
   };
 
-  // Column resize drag state
-  const resizeStateRef = useRef<{col: ColumnId; startX: number; startW: number} | null>(null);
-
   const handleResizeStart = (col: ColumnId, e: React.PointerEvent) => {
     e.stopPropagation();
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const startW = effectiveWidths[col] ?? 150;
     resizeStateRef.current = {
       col,
       startX: e.clientX,
-      startW: columnWidths[col] ?? 150,
+      startW,
+      currentW: startW,
+      rafId: 0,
     };
+    setResizingCol({col, width: startW});
   };
 
   const handleResizeMove = (e: React.PointerEvent) => {
     const st = resizeStateRef.current;
     if (!st) return;
-    const nextW = Math.max(85, Math.min(620, st.startW + (e.clientX - st.startX)));
-    onChangeColumnWidth(st.col, nextW);
+    const nextW = Math.round(Math.max(85, Math.min(620, st.startW + (e.clientX - st.startX))));
+    if (nextW === st.currentW) return;
+    st.currentW = nextW;
+    if (!st.rafId) {
+      st.rafId = window.requestAnimationFrame(() => {
+        const cur = resizeStateRef.current;
+        if (!cur) return;
+        cur.rafId = 0;
+        setResizingCol({col: cur.col, width: cur.currentW});
+      });
+    }
   };
 
   const handleResizeEnd = (e: React.PointerEvent) => {
-    if (!resizeStateRef.current) return;
+    const st = resizeStateRef.current;
+    if (!st) return;
+    if (st.rafId) window.cancelAnimationFrame(st.rafId);
     resizeStateRef.current = null;
+    setResizingCol(null);
+    onChangeColumnWidth(st.col, st.currentW);
     try {
       (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
     } catch {
@@ -261,8 +290,11 @@ export const BookmarkListTable: React.FC<Props> = ({
       data-list-scroll="true"
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       onContextMenu={(e) => e.preventDefault()}
-      style={{touchAction: isDraggingItem ? 'none' : 'pan-y', WebkitTouchCallout: 'none'}}
-      className="relative flex-1 overflow-auto"
+      style={{
+        touchAction: isDraggingItem ? 'none' : isMultiColumnMode ? 'pan-x pan-y' : 'pan-y',
+        WebkitTouchCallout: 'none',
+      }}
+      className="relative flex-1 overflow-auto overscroll-contain"
     >
       {/* Multi-column sticky header on tablets & landscape */}
       {isMultiColumnMode && (
@@ -276,9 +308,10 @@ export const BookmarkListTable: React.FC<Props> = ({
           }}
         >
           {visibleColumns.map((col) => {
-            const w = columnWidths[col] ?? 150;
+            const w = effectiveWidths[col] ?? 150;
             const sortableField = SORTABLE_COLUMNS[col];
             const isSorted = sortableField && sortField === sortableField;
+            const isResizingThis = resizingCol?.col === col;
             return (
               <div
                 key={col}
@@ -307,11 +340,13 @@ export const BookmarkListTable: React.FC<Props> = ({
                   onPointerMove={handleResizeMove}
                   onPointerUp={handleResizeEnd}
                   onPointerCancel={handleResizeEnd}
-                  className="flex h-full w-5 cursor-col-resize touch-none items-center justify-center"
+                  className="-mr-1.5 flex h-full w-7 cursor-col-resize touch-none items-center justify-center"
                 >
                   <span
-                    className="h-5 w-[2px] rounded-full"
-                    style={{backgroundColor: 'var(--border-strong)'}}
+                    className="h-5 w-[2px] rounded-full transition-colors"
+                    style={{
+                      backgroundColor: isResizingThis ? 'var(--accent)' : 'var(--border-strong)',
+                    }}
                   />
                 </div>
               </div>
@@ -485,7 +520,7 @@ export const BookmarkListTable: React.FC<Props> = ({
               {isMultiColumnMode ? (
                 <>
                   {visibleColumns.map((col, colIdx) => {
-                    const w = columnWidths[col] ?? 150;
+                    const w = effectiveWidths[col] ?? 150;
                     if (col === 'title') {
                       return (
                         <div

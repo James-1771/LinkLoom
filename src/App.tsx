@@ -650,6 +650,7 @@ export default function App() {
         setClipboard(null);
       } else {
         const {topLevelClones, nestedClones} = cloneSubtreesForPaste(index, clipboard.ids);
+        setClipboard(null);
         if (topLevelClones.length === 0) return;
         const pos: InsertionPosition = belowAnchorId ? 'below-selected' : 'folder-end';
         const topUpdates = computeInsertionUpdates(
@@ -863,8 +864,9 @@ export default function App() {
     };
   }, [dragState?.active, index.nodeMap, moveNodesIntoFolder]);
 
-  // Tree Pane Touch Resizer (Landscape / Tablet)
-  const treeResizeRef = useRef<{startX: number; startW: number} | null>(null);
+  // Tree Pane Touch Resizer (Landscape / Tablet) - direct DOM update during drag, commit on release
+  const tabletAsideRef = useRef<HTMLElement | null>(null);
+  const treeResizeRef = useRef<{startX: number; startW: number; currentW: number} | null>(null);
 
   const handleImportFile = useCallback(
     async (file: File, mode: 'replace' | 'append') => {
@@ -1321,6 +1323,7 @@ export default function App() {
         {/* Tablet / Landscape Split Tree Sidebar */}
         {isTabletTreeVisible && (
           <aside
+            ref={tabletAsideRef}
             style={{
               width: settings.treeWidth,
               backgroundColor: 'var(--bg-surface)',
@@ -1329,7 +1332,7 @@ export default function App() {
                 ? 'inset 0 0 0 2px var(--accent), 0 0 24px var(--accent-soft)'
                 : undefined,
             }}
-            className={`hidden h-full shrink-0 flex-col md:flex ${
+            className={`hidden h-full shrink-0 flex-col md:flex md:pb-[var(--safe-bottom)] ${
               activeShare ? 'border-2' : 'border-r'
             }`}
           >
@@ -1389,23 +1392,45 @@ export default function App() {
             onPointerDown={(e) => {
               e.preventDefault();
               (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-              treeResizeRef.current = {startX: e.clientX, startW: settings.treeWidth};
+              treeResizeRef.current = {
+                startX: e.clientX,
+                startW: settings.treeWidth,
+                currentW: settings.treeWidth,
+              };
             }}
             onPointerMove={(e) => {
               const st = treeResizeRef.current;
               if (!st) return;
-              const nextW = Math.max(180, Math.min(440, st.startW + (e.clientX - st.startX)));
-              updateSettings({treeWidth: Math.round(nextW)});
+              const nextW = Math.round(Math.max(180, Math.min(440, st.startW + (e.clientX - st.startX))));
+              if (nextW === st.currentW) return;
+              st.currentW = nextW;
+              if (tabletAsideRef.current) {
+                tabletAsideRef.current.style.width = `${nextW}px`;
+              }
             }}
             onPointerUp={(e) => {
+              const st = treeResizeRef.current;
+              if (!st) return;
               treeResizeRef.current = null;
+              updateSettings({treeWidth: st.currentW});
               try {
                 (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
               } catch {
                 // Ignore
               }
             }}
-            className="hidden w-3 shrink-0 cursor-col-resize touch-none items-center justify-center md:flex"
+            onPointerCancel={(e) => {
+              const st = treeResizeRef.current;
+              if (!st) return;
+              treeResizeRef.current = null;
+              updateSettings({treeWidth: st.currentW});
+              try {
+                (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
+              } catch {
+                // Ignore
+              }
+            }}
+            className="hidden w-3.5 shrink-0 cursor-col-resize touch-none items-center justify-center md:flex"
             style={{backgroundColor: 'var(--bg-canvas)'}}
           >
             <span className="h-10 w-1 rounded-full" style={{backgroundColor: 'var(--border-strong)'}} />
@@ -1524,55 +1549,57 @@ export default function App() {
 
           {/* Content Area: Empty Onboarding OR Virtualized List/Table */}
           {isLoaded && nodes.length === 0 && !searchQuery ? (
-            <div className="flex flex-1 items-center justify-center p-4">
-              <div
-                className="w-full max-w-md space-y-4 rounded-2xl border p-5 text-center shadow-sm"
-                style={{
-                  backgroundColor: 'var(--bg-elevated)',
-                  borderColor: 'var(--border-strong)',
-                }}
-              >
+            <div className="flex-1 overflow-y-auto overscroll-contain">
+              <div className="flex min-h-full items-center justify-center p-3 sm:p-4">
                 <div
-                  className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl"
-                  style={{backgroundColor: 'var(--accent-soft)', color: 'var(--accent)'}}
+                  className="w-full max-w-md space-y-3 rounded-2xl border p-4 text-center shadow-sm sm:space-y-4 sm:p-5"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor: 'var(--border-strong)',
+                  }}
                 >
-                  <FileUp className="h-7 w-7" />
-                </div>
-                <div>
-                  <h2 className="text-base font-bold">{formatT(lang, 'emptyTitle')}</h2>
-                  <p className="mt-1.5 text-xs leading-relaxed" style={{color: 'var(--text-muted)'}}>
-                    {formatT(lang, 'emptyDesc')}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIebModal({open: true, tab: 'import'})}
-                    className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold"
-                    style={{backgroundColor: 'var(--accent)', color: 'var(--accent-fg)'}}
+                  <div
+                    className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl sm:h-14 sm:w-14"
+                    style={{backgroundColor: 'var(--accent-soft)', color: 'var(--accent)'}}
                   >
-                    <FileUp className="h-4 w-4" />
-                    <span>{formatT(lang, 'importFileBtn')}</span>
-                  </button>
+                    <FileUp className="h-6 w-6 sm:h-7 sm:w-7" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold">{formatT(lang, 'emptyTitle')}</h2>
+                    <p className="mt-1 text-xs leading-relaxed sm:mt-1.5" style={{color: 'var(--text-muted)'}}>
+                      {formatT(lang, 'emptyDesc')}
+                    </p>
+                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAddEditState({
-                        open: true,
-                        mode: 'add',
-                        initialType: 'bookmark',
-                        editingNode: null,
-                        overrideAnchor: null,
-                      })
-                    }
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold"
-                    style={{color: 'var(--accent)'}}
-                  >
-                    <Plus className="h-4 w-4" />
-                    <span>{formatT(lang, 'addItem')}</span>
-                  </button>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIebModal({open: true, tab: 'import'})}
+                      className="flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold sm:min-h-[48px]"
+                      style={{backgroundColor: 'var(--accent)', color: 'var(--accent-fg)'}}
+                    >
+                      <FileUp className="h-4 w-4" />
+                      <span>{formatT(lang, 'importFileBtn')}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAddEditState({
+                          open: true,
+                          mode: 'add',
+                          initialType: 'bookmark',
+                          editingNode: null,
+                          overrideAnchor: null,
+                        })
+                      }
+                      className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold sm:min-h-[44px]"
+                      style={{color: 'var(--accent)'}}
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>{formatT(lang, 'addItem')}</span>
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>

@@ -504,6 +504,10 @@
     margin-top: calc(var(--spacing) * 4);
   }
 
+  .-mr-1\.5 {
+    margin-right: calc(var(--spacing) * -1.5);
+  }
+
   .mb-1 {
     margin-bottom: var(--spacing);
   }
@@ -592,8 +596,8 @@
     height: calc(var(--spacing) * 11);
   }
 
-  .h-14 {
-    height: calc(var(--spacing) * 14);
+  .h-12 {
+    height: calc(var(--spacing) * 12);
   }
 
   .h-\[1px\] {
@@ -672,6 +676,10 @@
     min-height: 48px;
   }
 
+  .min-h-full {
+    min-height: 100%;
+  }
+
   .w-1 {
     width: var(--spacing);
   }
@@ -720,8 +728,8 @@
     width: calc(var(--spacing) * 11);
   }
 
-  .w-14 {
-    width: calc(var(--spacing) * 14);
+  .w-12 {
+    width: calc(var(--spacing) * 12);
   }
 
   .w-60 {
@@ -959,6 +967,10 @@
 
   .overflow-y-auto {
     overflow-y: auto;
+  }
+
+  .overscroll-contain {
+    overscroll-behavior: contain;
   }
 
   .rounded-2xl {
@@ -1484,12 +1496,40 @@
       grid-column: span 3 / span 3;
     }
 
+    .sm\:mt-1\.5 {
+      margin-top: calc(var(--spacing) * 1.5);
+    }
+
     .sm\:hidden {
       display: none;
     }
 
     .sm\:inline {
       display: inline;
+    }
+
+    .sm\:h-7 {
+      height: calc(var(--spacing) * 7);
+    }
+
+    .sm\:h-14 {
+      height: calc(var(--spacing) * 14);
+    }
+
+    .sm\:min-h-\[44px\] {
+      min-height: 44px;
+    }
+
+    .sm\:min-h-\[48px\] {
+      min-height: 48px;
+    }
+
+    .sm\:w-7 {
+      width: calc(var(--spacing) * 7);
+    }
+
+    .sm\:w-14 {
+      width: calc(var(--spacing) * 14);
     }
 
     .sm\:grid-cols-2 {
@@ -1504,12 +1544,22 @@
       align-items: center;
     }
 
+    :where(.sm\:space-y-4 > :not(:last-child)) {
+      --tw-space-y-reverse: 0;
+      margin-block-start: calc(calc(var(--spacing) * 4) * var(--tw-space-y-reverse));
+      margin-block-end: calc(calc(var(--spacing) * 4) * calc(1 - var(--tw-space-y-reverse)));
+    }
+
     .sm\:rounded-2xl {
       border-radius: var(--radius-2xl);
     }
 
     .sm\:p-4 {
       padding: calc(var(--spacing) * 4);
+    }
+
+    .sm\:p-5 {
+      padding: calc(var(--spacing) * 5);
     }
 
     .sm\:px-3 {

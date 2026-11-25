@@ -14477,12 +14477,21 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 	const startIdx = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
 	const endIdx = Math.min(items.length, Math.ceil((scrollTop + containerSize.height) / rowHeight) + overscan);
 	const visibleSlice = items.slice(startIdx, endIdx);
+	const resizeStateRef = (0, import_react.useRef)(null);
+	const [resizingCol, setResizingCol] = (0, import_react.useState)(null);
+	const effectiveWidths = (0, import_react.useMemo)(() => {
+		if (!resizingCol) return columnWidths;
+		return {
+			...columnWidths,
+			[resizingCol.col]: resizingCol.width
+		};
+	}, [columnWidths, resizingCol]);
 	const totalColsWidth = (0, import_react.useMemo)(() => {
-		const colsSum = visibleColumns.reduce((acc, col) => acc + (columnWidths[col] ?? 150), 0);
+		const colsSum = visibleColumns.reduce((acc, col) => acc + (effectiveWidths[col] ?? 150), 0);
 		return Math.max(containerSize.width, colsSum + 88);
 	}, [
 		visibleColumns,
-		columnWidths,
+		effectiveWidths,
 		containerSize.width
 	]);
 	const longPressTimerRef = (0, import_react.useRef)(null);
@@ -14536,26 +14545,46 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		clearLongPress();
 		if (!isDraggingItem) isDraggingRef.current = false;
 	};
-	const resizeStateRef = (0, import_react.useRef)(null);
 	const handleResizeStart = (col, e) => {
 		e.stopPropagation();
 		e.preventDefault();
 		e.currentTarget.setPointerCapture(e.pointerId);
+		const startW = effectiveWidths[col] ?? 150;
 		resizeStateRef.current = {
 			col,
 			startX: e.clientX,
-			startW: columnWidths[col] ?? 150
+			startW,
+			currentW: startW,
+			rafId: 0
 		};
+		setResizingCol({
+			col,
+			width: startW
+		});
 	};
 	const handleResizeMove = (e) => {
 		const st = resizeStateRef.current;
 		if (!st) return;
-		const nextW = Math.max(85, Math.min(620, st.startW + (e.clientX - st.startX)));
-		onChangeColumnWidth(st.col, nextW);
+		const nextW = Math.round(Math.max(85, Math.min(620, st.startW + (e.clientX - st.startX))));
+		if (nextW === st.currentW) return;
+		st.currentW = nextW;
+		if (!st.rafId) st.rafId = window.requestAnimationFrame(() => {
+			const cur = resizeStateRef.current;
+			if (!cur) return;
+			cur.rafId = 0;
+			setResizingCol({
+				col: cur.col,
+				width: cur.currentW
+			});
+		});
 	};
 	const handleResizeEnd = (e) => {
-		if (!resizeStateRef.current) return;
+		const st = resizeStateRef.current;
+		if (!st) return;
+		if (st.rafId) window.cancelAnimationFrame(st.rafId);
 		resizeStateRef.current = null;
+		setResizingCol(null);
+		onChangeColumnWidth(st.col, st.currentW);
 		try {
 			e.currentTarget.releasePointerCapture(e.pointerId);
 		} catch {}
@@ -14585,10 +14614,10 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		onScroll: (e) => setScrollTop(e.currentTarget.scrollTop),
 		onContextMenu: (e) => e.preventDefault(),
 		style: {
-			touchAction: isDraggingItem ? "none" : "pan-y",
+			touchAction: isDraggingItem ? "none" : isMultiColumnMode ? "pan-x pan-y" : "pan-y",
 			WebkitTouchCallout: "none"
 		},
-		className: "relative flex-1 overflow-auto",
+		className: "relative flex-1 overflow-auto overscroll-contain",
 		children: [isMultiColumnMode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "sticky top-0 z-20 flex h-10 items-center border-b text-xs font-semibold select-none",
 			style: {
@@ -14598,9 +14627,10 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 				color: "var(--text-muted)"
 			},
 			children: [visibleColumns.map((col) => {
-				const w = columnWidths[col] ?? 150;
+				const w = effectiveWidths[col] ?? 150;
 				const sortableField = SORTABLE_COLUMNS[col];
 				const isSorted = sortableField && sortField === sortableField;
+				const isResizingThis = resizingCol?.col === col;
 				return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					style: { width: w },
 					className: "relative flex h-full shrink-0 items-center justify-between pr-1 pl-3",
@@ -14626,10 +14656,10 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 						onPointerMove: handleResizeMove,
 						onPointerUp: handleResizeEnd,
 						onPointerCancel: handleResizeEnd,
-						className: "flex h-full w-5 cursor-col-resize touch-none items-center justify-center",
+						className: "-mr-1.5 flex h-full w-7 cursor-col-resize touch-none items-center justify-center",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "h-5 w-[2px] rounded-full",
-							style: { backgroundColor: "var(--border-strong)" }
+							className: "h-5 w-[2px] rounded-full transition-colors",
+							style: { backgroundColor: isResizingThis ? "var(--accent)" : "var(--border-strong)" }
 						})
 					})]
 				}, col);
@@ -14774,7 +14804,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 					},
 					className: "flex cursor-pointer items-center overflow-hidden rounded-xl border shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors select-none dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]",
 					children: isMultiColumnMode ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [visibleColumns.map((col, colIdx) => {
-						const w = columnWidths[col] ?? 150;
+						const w = effectiveWidths[col] ?? 150;
 						if (col === "title") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							style: { width: w },
 							className: "flex shrink-0 items-center gap-2 overflow-hidden px-2.5",
@@ -17380,6 +17410,7 @@ function App() {
 			setClipboard(null);
 		} else {
 			const { topLevelClones, nestedClones } = cloneSubtreesForPaste(index, clipboard.ids);
+			setClipboard(null);
 			if (topLevelClones.length === 0) return;
 			const topUpdates = computeInsertionUpdates(index, topLevelClones, targetFolderId, belowAnchorId, belowAnchorId ? "below-selected" : "folder-end");
 			await applyNodeChanges([...topUpdates, ...nestedClones]);
@@ -17565,6 +17596,7 @@ function App() {
 		index.nodeMap,
 		moveNodesIntoFolder
 	]);
+	const tabletAsideRef = (0, import_react.useRef)(null);
 	const treeResizeRef = (0, import_react.useRef)(null);
 	const handleImportFile = (0, import_react.useCallback)(async (file, mode) => {
 		setIsBusy(true);
@@ -17980,13 +18012,14 @@ function App() {
 				className: "flex min-h-0 flex-1 overflow-hidden",
 				children: [
 					isTabletTreeVisible && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
+						ref: tabletAsideRef,
 						style: {
 							width: settings.treeWidth,
 							backgroundColor: "var(--bg-surface)",
 							borderColor: activeShare ? "var(--accent)" : "var(--border-subtle)",
 							boxShadow: activeShare ? "inset 0 0 0 2px var(--accent), 0 0 24px var(--accent-soft)" : void 0
 						},
-						className: `hidden h-full shrink-0 flex-col md:flex ${activeShare ? "border-2" : "border-r"}`,
+						className: `hidden h-full shrink-0 flex-col md:flex md:pb-[var(--safe-bottom)] ${activeShare ? "border-2" : "border-r"}`,
 						children: [activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "shrink-0 border-b px-3 py-2.5",
 							style: {
@@ -18047,22 +18080,37 @@ function App() {
 							e.currentTarget.setPointerCapture(e.pointerId);
 							treeResizeRef.current = {
 								startX: e.clientX,
-								startW: settings.treeWidth
+								startW: settings.treeWidth,
+								currentW: settings.treeWidth
 							};
 						},
 						onPointerMove: (e) => {
 							const st = treeResizeRef.current;
 							if (!st) return;
-							const nextW = Math.max(180, Math.min(440, st.startW + (e.clientX - st.startX)));
-							updateSettings({ treeWidth: Math.round(nextW) });
+							const nextW = Math.round(Math.max(180, Math.min(440, st.startW + (e.clientX - st.startX))));
+							if (nextW === st.currentW) return;
+							st.currentW = nextW;
+							if (tabletAsideRef.current) tabletAsideRef.current.style.width = `${nextW}px`;
 						},
 						onPointerUp: (e) => {
+							const st = treeResizeRef.current;
+							if (!st) return;
 							treeResizeRef.current = null;
+							updateSettings({ treeWidth: st.currentW });
 							try {
 								e.currentTarget.releasePointerCapture(e.pointerId);
 							} catch {}
 						},
-						className: "hidden w-3 shrink-0 cursor-col-resize touch-none items-center justify-center md:flex",
+						onPointerCancel: (e) => {
+							const st = treeResizeRef.current;
+							if (!st) return;
+							treeResizeRef.current = null;
+							updateSettings({ treeWidth: st.currentW });
+							try {
+								e.currentTarget.releasePointerCapture(e.pointerId);
+							} catch {}
+						},
+						className: "hidden w-3.5 shrink-0 cursor-col-resize touch-none items-center justify-center md:flex",
 						style: { backgroundColor: "var(--bg-canvas)" },
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "h-10 w-1 rounded-full",
@@ -18163,59 +18211,62 @@ function App() {
 								})]
 							}),
 							isLoaded && nodes.length === 0 && !searchQuery ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "flex flex-1 items-center justify-center p-4",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "w-full max-w-md space-y-4 rounded-2xl border p-5 text-center shadow-sm",
-									style: {
-										backgroundColor: "var(--bg-elevated)",
-										borderColor: "var(--border-strong)"
-									},
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "mx-auto flex h-14 w-14 items-center justify-center rounded-2xl",
-											style: {
-												backgroundColor: "var(--accent-soft)",
-												color: "var(--accent)"
-											},
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileUp, { className: "h-7 w-7" })
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-											className: "text-base font-bold",
-											children: formatT(lang, "emptyTitle")
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											className: "mt-1.5 text-xs leading-relaxed",
-											style: { color: "var(--text-muted)" },
-											children: formatT(lang, "emptyDesc")
-										})] }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex flex-col gap-2",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-												type: "button",
-												onClick: () => setIebModal({
-													open: true,
-													tab: "import"
-												}),
-												className: "flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold",
+								className: "flex-1 overflow-y-auto overscroll-contain",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "flex min-h-full items-center justify-center p-3 sm:p-4",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "w-full max-w-md space-y-3 rounded-2xl border p-4 text-center shadow-sm sm:space-y-4 sm:p-5",
+										style: {
+											backgroundColor: "var(--bg-elevated)",
+											borderColor: "var(--border-strong)"
+										},
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												className: "mx-auto flex h-12 w-12 items-center justify-center rounded-2xl sm:h-14 sm:w-14",
 												style: {
-													backgroundColor: "var(--accent)",
-													color: "var(--accent-fg)"
+													backgroundColor: "var(--accent-soft)",
+													color: "var(--accent)"
 												},
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileUp, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "importFileBtn") })]
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-												type: "button",
-												onClick: () => setAddEditState({
-													open: true,
-													mode: "add",
-													initialType: "bookmark",
-													editingNode: null,
-													overrideAnchor: null
-												}),
-												className: "flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold",
-												style: { color: "var(--accent)" },
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "addItem") })]
-											})]
-										})
-									]
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileUp, { className: "h-6 w-6 sm:h-7 sm:w-7" })
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+												className: "text-base font-bold",
+												children: formatT(lang, "emptyTitle")
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+												className: "mt-1 text-xs leading-relaxed sm:mt-1.5",
+												style: { color: "var(--text-muted)" },
+												children: formatT(lang, "emptyDesc")
+											})] }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex flex-col gap-2",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => setIebModal({
+														open: true,
+														tab: "import"
+													}),
+													className: "flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold sm:min-h-[48px]",
+													style: {
+														backgroundColor: "var(--accent)",
+														color: "var(--accent-fg)"
+													},
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileUp, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "importFileBtn") })]
+												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													type: "button",
+													onClick: () => setAddEditState({
+														open: true,
+														mode: "add",
+														initialType: "bookmark",
+														editingNode: null,
+														overrideAnchor: null
+													}),
+													className: "flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold sm:min-h-[44px]",
+													style: { color: "var(--accent)" },
+													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "addItem") })]
+												})]
+											})
+										]
+									})
 								})
 							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookmarkListTable, {
 								items: displayedItems,
