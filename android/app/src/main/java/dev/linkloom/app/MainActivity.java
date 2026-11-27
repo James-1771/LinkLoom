@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(LinkLoomSharePlugin.class);
+        registerPlugin(LinkLoomFilesPlugin.class);
+        registerPlugin(LinkLoomNavPlugin.class);
         super.onCreate(savedInstanceState);
 
         Window window = getWindow();

@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -33,6 +33,9 @@ interface Props {
   selectedIds: Set<string>;
   batchMode: boolean;
   isSearchActive: boolean;
+  scrollRestoreKey: string;
+  scrollRestoreTopRef: React.MutableRefObject<number | null>;
+  scrollContainerRef?: React.MutableRefObject<HTMLDivElement | null>;
   isDraggingItem: boolean;
   draggedIds: string[];
   dragHoverFolderId: string | null;
@@ -82,6 +85,9 @@ export const BookmarkListTable: React.FC<Props> = ({
   selectedIds,
   batchMode,
   isSearchActive,
+  scrollRestoreKey,
+  scrollRestoreTopRef,
+  scrollContainerRef,
   isDraggingItem,
   draggedIds,
   dragHoverFolderId,
@@ -97,6 +103,15 @@ export const BookmarkListTable: React.FC<Props> = ({
   onPointerDragStart,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const setContainerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      containerRef.current = node;
+      if (scrollContainerRef) {
+        scrollContainerRef.current = node;
+      }
+    },
+    [scrollContainerRef]
+  );
   const [scrollTop, setScrollTop] = useState(0);
   const [containerSize, setContainerSize] = useState({width: 390, height: 600});
   const [viewportMinSide, setViewportMinSide] = useState(() =>
@@ -284,9 +299,21 @@ export const BookmarkListTable: React.FC<Props> = ({
     return dropGapSlot * rowHeight;
   }, [dropGapSlot, rowHeight]);
 
+  useLayoutEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const target = scrollRestoreTopRef.current;
+    if (target === null) return;
+    scrollRestoreTopRef.current = null;
+    const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+    const clamped = Math.max(0, Math.min(target, maxScroll));
+    el.scrollTop = clamped;
+    setScrollTop(el.scrollTop);
+  }, [scrollRestoreKey, items.length, scrollRestoreTopRef]);
+
   return (
     <div
-      ref={containerRef}
+      ref={setContainerRef}
       data-list-scroll="true"
       onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
       onContextMenu={(e) => e.preventDefault()}

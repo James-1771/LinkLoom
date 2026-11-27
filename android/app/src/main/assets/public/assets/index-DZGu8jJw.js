@@ -13667,6 +13667,7 @@ var DEFAULT_EXPORT_OPTIONS = {
 	}
 };
 // src/utils/browserLaunch.ts
+var LinkLoomFiles = registerPlugin("LinkLoomFiles");
 var ALLOWED_COLUMNS = /* @__PURE__ */ new Set([
 	"title",
 	"url",
@@ -13779,7 +13780,41 @@ function formatBytes(bytes) {
 	if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
 	return `${(bytes / 1048576).toFixed(2)} MB`;
 }
-function triggerFileDownload(content, filename, mimeType) {
+async function triggerFileDownload(content, filename, mimeType) {
+	if (Capacitor.isNativePlatform()) {
+		const res = await LinkLoomFiles.saveFile({
+			content,
+			filename,
+			mimeType
+		});
+		if (res.canceled || !res.saved) return { status: "canceled" };
+		return {
+			status: "saved",
+			fileName: res.fileName || filename
+		};
+	}
+	const baseMime = mimeType.split(";")[0].trim() || "application/octet-stream";
+	const extMatch = /\.[^.]+$/i.exec(filename);
+	const ext = extMatch ? extMatch[0].toLowerCase() : "";
+	const win = typeof window !== "undefined" ? window : null;
+	if (win?.showSaveFilePicker) try {
+		const handle = await win.showSaveFilePicker({
+			suggestedName: filename,
+			types: ext ? [{
+				description: ext.toUpperCase().slice(1),
+				accept: { [baseMime]: [ext] }
+			}] : void 0
+		});
+		const writable = await handle.createWritable();
+		await writable.write(new Blob([content], { type: mimeType }));
+		await writable.close();
+		return {
+			status: "saved",
+			fileName: handle.name || filename
+		};
+	} catch (err) {
+		if (err instanceof DOMException && err.name === "AbortError") return { status: "canceled" };
+	}
 	const blob = new Blob([content], { type: mimeType });
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement("a");
@@ -13790,6 +13825,10 @@ function triggerFileDownload(content, filename, mimeType) {
 	a.click();
 	document.body.removeChild(a);
 	setTimeout(() => URL.revokeObjectURL(url), 4e3);
+	return {
+		status: "saved",
+		fileName: filename
+	};
 }
 function parseSharedBookmarkPayload(raw) {
 	const rawUrl = (raw.url || "").trim();
@@ -14441,8 +14480,12 @@ var SORTABLE_COLUMNS = {
 	keyword: "keyword",
 	charset: "charset"
 };
-var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWidths, sortField, sortDirection, anchorId, selectedIds, batchMode, isSearchActive, isDraggingItem, draggedIds, dragHoverFolderId, dragHoverRowId, dragHoverEdge, onChangeColumnWidth, onToggleSort, onFocusAnchor, onOpenFolder, onOpenBookmarkBrowserMenu, onOpenDetailsMenu, onToggleBatchSelect, onPointerDragStart }) => {
+var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWidths, sortField, sortDirection, anchorId, selectedIds, batchMode, isSearchActive, scrollRestoreKey, scrollRestoreTopRef, scrollContainerRef, isDraggingItem, draggedIds, dragHoverFolderId, dragHoverRowId, dragHoverEdge, onChangeColumnWidth, onToggleSort, onFocusAnchor, onOpenFolder, onOpenBookmarkBrowserMenu, onOpenDetailsMenu, onToggleBatchSelect, onPointerDragStart }) => {
 	const containerRef = (0, import_react.useRef)(null);
+	const setContainerRef = (0, import_react.useCallback)((node) => {
+		containerRef.current = node;
+		if (scrollContainerRef) scrollContainerRef.current = node;
+	}, [scrollContainerRef]);
 	const [scrollTop, setScrollTop] = (0, import_react.useState)(0);
 	const [containerSize, setContainerSize] = (0, import_react.useState)({
 		width: 390,
@@ -14608,8 +14651,22 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		if (dropGapSlot === -1) return null;
 		return dropGapSlot * rowHeight;
 	}, [dropGapSlot, rowHeight]);
+	(0, import_react.useLayoutEffect)(() => {
+		const el = containerRef.current;
+		if (!el) return;
+		const target = scrollRestoreTopRef.current;
+		if (target === null) return;
+		scrollRestoreTopRef.current = null;
+		const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+		el.scrollTop = Math.max(0, Math.min(target, maxScroll));
+		setScrollTop(el.scrollTop);
+	}, [
+		scrollRestoreKey,
+		items.length,
+		scrollRestoreTopRef
+	]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		ref: containerRef,
+		ref: setContainerRef,
 		"data-list-scroll": "true",
 		onScroll: (e) => setScrollTop(e.currentTarget.scrollTop),
 		onContextMenu: (e) => e.preventDefault(),
@@ -16955,7 +17012,7 @@ function getWorker() {
 	if (!workerInstance) {
 		workerInstance = new Worker(new URL(
 			/* @vite-ignore */
-			"/assets/bookmarkWorker-CddwNcql.js",
+			"/assets/bookmarkWorker-C33hqX0y.js",
 			"" + import.meta.url
 		), { type: "module" });
 		workerInstance.onmessage = (e) => {
@@ -17011,6 +17068,7 @@ var INITIAL_SETTINGS = {
 	sortDirection: "asc"
 };
 var LinkLoomShare = registerPlugin("LinkLoomShare");
+var LinkLoomNav = registerPlugin("LinkLoomNav");
 function App() {
 	const [nodes, setNodes] = (0, import_react.useState)([]);
 	const [settings, setSettings] = (0, import_react.useState)(INITIAL_SETTINGS);
@@ -17019,6 +17077,10 @@ function App() {
 	const [expandedFolders, setExpandedFolders] = (0, import_react.useState)(() => /* @__PURE__ */ new Set());
 	const [isMobileTreeOpen, setIsMobileTreeOpen] = (0, import_react.useState)(false);
 	const [isTabletTreeVisible, setIsTabletTreeVisible] = (0, import_react.useState)(true);
+	const listScrollElRef = (0, import_react.useRef)(null);
+	const folderScrollMapRef = (0, import_react.useRef)(/* @__PURE__ */ new Map());
+	const searchSavedScrollRef = (0, import_react.useRef)(null);
+	const pendingRestoreScrollRef = (0, import_react.useRef)(null);
 	const [searchOpen, setSearchOpen] = (0, import_react.useState)(false);
 	const [searchQuery, setSearchQuery] = (0, import_react.useState)("");
 	const [searchAllVault, setSearchAllVault] = (0, import_react.useState)(true);
@@ -17249,7 +17311,33 @@ function App() {
 		});
 		await Promise.all([upserts.length > 0 ? putNodesBatch(upserts) : Promise.resolve(), deleteIds.length > 0 ? deleteNodesBatch(deleteIds) : Promise.resolve()]);
 	}, []);
-	const handleSelectFolder = (0, import_react.useCallback)((folderId) => {
+	const handleSearchQueryChange = (0, import_react.useCallback)((nextQuery) => {
+		const wasEmpty = !searchQuery.trim();
+		const willBeEmpty = !nextQuery.trim();
+		if (wasEmpty && !willBeEmpty) {
+			searchSavedScrollRef.current = {
+				folderId: currentFolderId,
+				scrollTop: listScrollElRef.current?.scrollTop ?? 0
+			};
+			pendingRestoreScrollRef.current = 0;
+		} else if (!wasEmpty && willBeEmpty) {
+			if (searchSavedScrollRef.current?.folderId === currentFolderId) pendingRestoreScrollRef.current = searchSavedScrollRef.current.scrollTop;
+			searchSavedScrollRef.current = null;
+		}
+		setSearchQuery(nextQuery);
+	}, [currentFolderId, searchQuery]);
+	const handleSelectFolder = (0, import_react.useCallback)((folderId, navDirection = "auto") => {
+		if (folderId !== currentFolderId) {
+			const isGoingUp = navDirection === "up" || navDirection === "auto" && (folderId === "__root__" || isDescendantOrSelf(index, currentFolderId, folderId));
+			searchSavedScrollRef.current = null;
+			if (isGoingUp) {
+				folderScrollMapRef.current.delete(currentFolderId);
+				pendingRestoreScrollRef.current = folderScrollMapRef.current.get(folderId) ?? 0;
+			} else {
+				if (!searchQuery.trim()) folderScrollMapRef.current.set(currentFolderId, listScrollElRef.current?.scrollTop ?? 0);
+				pendingRestoreScrollRef.current = 0;
+			}
+		}
 		setCurrentFolderId(folderId);
 		setIsMobileTreeOpen(false);
 		const crumbs = getBreadcrumbs(index, folderId);
@@ -17273,7 +17361,12 @@ function App() {
 				targetFolderId: folderId
 			});
 		}
-	}, [activeShare, index]);
+	}, [
+		activeShare,
+		currentFolderId,
+		index,
+		searchQuery
+	]);
 	const handleToggleExpand = (0, import_react.useCallback)((folderId) => {
 		setExpandedFolders((prev) => {
 			const next = new Set(prev);
@@ -17636,6 +17729,9 @@ function App() {
 			} else {
 				clearIconMemoryCache();
 				await replaceAllBookmarkData(finalNodes, res.icons, (p) => setProgressPercent(92 + Math.round(p * .08)));
+				folderScrollMapRef.current.clear();
+				searchSavedScrollRef.current = null;
+				pendingRestoreScrollRef.current = 0;
 				setNodes(finalNodes);
 				setCurrentFolderId(ROOT_ID);
 				setAnchorId(null);
@@ -17689,8 +17785,9 @@ function App() {
 				setProgressProcessed(processed);
 			});
 			const dateStamp = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-			triggerFileDownload(res.html, `bookmarks_${target}_${dateStamp}.html`, "text/html;charset=utf-8");
-			showToast(lang === "ru" ? "Файл экспорта сформирован" : "Export file downloaded");
+			const saveRes = await triggerFileDownload(res.html, `bookmarks_${target}_${dateStamp}.html`, "text/html;charset=utf-8");
+			if (saveRes.status === "saved") showToast(lang === "ru" ? `Сохранено: ${saveRes.fileName || "HTML"}` : `Saved: ${saveRes.fileName || "HTML"}`);
+			else showToast(lang === "ru" ? "Сохранение отменено" : "Save canceled");
 		} catch (err) {
 			showToast(err instanceof Error ? err.message : "Export error");
 		} finally {
@@ -17714,8 +17811,9 @@ function App() {
 				settings
 			});
 			const dateStamp = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-			triggerFileDownload(res.json, `linkloom_backup_${dateStamp}.bmvault.json`, "application/json;charset=utf-8");
-			showToast(lang === "ru" ? "Резервная копия сохранена" : "Backup downloaded");
+			const saveRes = await triggerFileDownload(res.json, `linkloom_backup_${dateStamp}.bmvault.json`, "application/json;charset=utf-8");
+			if (saveRes.status === "saved") showToast(lang === "ru" ? `Сохранено: ${saveRes.fileName || "backup"}` : `Saved: ${saveRes.fileName || "backup"}`);
+			else showToast(lang === "ru" ? "Сохранение отменено" : "Save canceled");
 		} catch (err) {
 			showToast(err instanceof Error ? err.message : "Backup error");
 		} finally {
@@ -17731,6 +17829,9 @@ function App() {
 	const handleClearDatabase = (0, import_react.useCallback)(async () => {
 		clearIconMemoryCache();
 		await clearAllBookmarkData();
+		folderScrollMapRef.current.clear();
+		searchSavedScrollRef.current = null;
+		pendingRestoreScrollRef.current = 0;
 		setNodes([]);
 		setCurrentFolderId(ROOT_ID);
 		setAnchorId(null);
@@ -17739,6 +17840,112 @@ function App() {
 		setConflictReport(null);
 	}, []);
 	const currentFolderParentId = currentFolderId !== "__root__" ? index.nodeMap.get(currentFolderId)?.parentId ?? "__root__" : null;
+	const canHandleSystemBack = !!confirmDeleteTarget || batchModalOpen || settingsOpen || iebModal.open || folderPickerState.open || addEditState.open || !!browserNode || !!inspectorNode || topMenuOpen || isMobileTreeOpen || batchMode || searchOpen || searchQuery.trim() !== "" || currentFolderId !== "__root__";
+	const handleSystemBack = (0, import_react.useCallback)(() => {
+		if (confirmDeleteTarget) {
+			setConfirmDeleteTarget(null);
+			return;
+		}
+		if (batchModalOpen) {
+			setBatchModalOpen(false);
+			return;
+		}
+		if (settingsOpen) {
+			setSettingsOpen(false);
+			return;
+		}
+		if (iebModal.open) {
+			setIebModal((s) => ({
+				...s,
+				open: false
+			}));
+			return;
+		}
+		if (folderPickerState.open) {
+			setFolderPickerState((s) => ({
+				...s,
+				open: false
+			}));
+			return;
+		}
+		if (addEditState.open) {
+			setAddEditState((s) => ({
+				...s,
+				open: false,
+				prefill: null,
+				targetFolderId: null,
+				defaultPosition: "below-selected"
+			}));
+			return;
+		}
+		if (browserNode) {
+			setBrowserNode(null);
+			return;
+		}
+		if (inspectorNode) {
+			setInspectorNode(null);
+			return;
+		}
+		if (topMenuOpen) {
+			setTopMenuOpen(false);
+			return;
+		}
+		if (isMobileTreeOpen) {
+			setIsMobileTreeOpen(false);
+			setActiveShare(null);
+			return;
+		}
+		if (batchMode) {
+			setSelectedIds(/* @__PURE__ */ new Set());
+			setBatchMode(false);
+			return;
+		}
+		if (searchQuery.trim() !== "" || searchOpen) {
+			if (searchQuery.trim() !== "") handleSearchQueryChange("");
+			setSearchOpen(false);
+			return;
+		}
+		if (currentFolderId !== "__root__") handleSelectFolder(currentFolderParentId ?? "__root__", "up");
+	}, [
+		addEditState.open,
+		batchModalOpen,
+		batchMode,
+		browserNode,
+		confirmDeleteTarget,
+		currentFolderId,
+		currentFolderParentId,
+		folderPickerState.open,
+		handleSearchQueryChange,
+		handleSelectFolder,
+		iebModal.open,
+		inspectorNode,
+		isMobileTreeOpen,
+		searchOpen,
+		searchQuery,
+		settingsOpen,
+		topMenuOpen
+	]);
+	const systemBackHandlerRef = (0, import_react.useRef)(handleSystemBack);
+	systemBackHandlerRef.current = handleSystemBack;
+	(0, import_react.useEffect)(() => {
+		if (!Capacitor.isNativePlatform()) return;
+		let alive = true;
+		let listener;
+		LinkLoomNav.addListener("backPressed", () => {
+			systemBackHandlerRef.current();
+		}).then((h) => {
+			if (alive) listener = h;
+			else h.remove();
+		});
+		return () => {
+			alive = false;
+			if (listener) listener.remove();
+		};
+	}, []);
+	(0, import_react.useEffect)(() => {
+		if (!Capacitor.isNativePlatform()) return;
+		LinkLoomNav.setBackEnabled({ enabled: canHandleSystemBack }).catch(() => void 0);
+	}, [canHandleSystemBack]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "flex h-full w-full flex-col overflow-hidden",
 		style: {
@@ -17822,13 +18029,13 @@ function App() {
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 								type: "text",
 								value: searchQuery,
-								onChange: (e) => setSearchQuery(e.target.value),
+								onChange: (e) => handleSearchQueryChange(e.target.value),
 								placeholder: formatT(lang, "searchPlaceholder"),
 								className: "w-full bg-transparent text-xs outline-none"
 							}),
 							searchQuery && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								type: "button",
-								onClick: () => setSearchQuery(""),
+								onClick: () => handleSearchQueryChange(""),
 								className: "flex h-8 w-8 items-center justify-center rounded-lg",
 								style: { color: "var(--text-muted)" },
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" })
@@ -17984,13 +18191,13 @@ function App() {
 							type: "text",
 							autoFocus: true,
 							value: searchQuery,
-							onChange: (e) => setSearchQuery(e.target.value),
+							onChange: (e) => handleSearchQueryChange(e.target.value),
 							placeholder: formatT(lang, "searchPlaceholder"),
 							className: "w-full bg-transparent text-xs outline-none"
 						}),
 						searchQuery && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
-							onClick: () => setSearchQuery(""),
+							onClick: () => handleSearchQueryChange(""),
 							className: "flex h-8 w-8 items-center justify-center rounded-lg",
 							style: { color: "var(--text-muted)" },
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" })
@@ -18131,7 +18338,7 @@ function App() {
 									children: [
 										currentFolderParentId && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 											type: "button",
-											onClick: () => handleSelectFolder(currentFolderParentId),
+											onClick: () => handleSelectFolder(currentFolderParentId, "up"),
 											className: "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
 											style: { color: "var(--accent)" },
 											"aria-label": "Back",
@@ -18141,7 +18348,7 @@ function App() {
 											type: "button",
 											onClick: () => {
 												setSearchQuery("");
-												handleSelectFolder(ROOT_ID);
+												handleSelectFolder(ROOT_ID, "up");
 											},
 											className: "flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold",
 											style: { color: currentFolderId === "__root__" ? "var(--accent)" : "var(--text-main)" },
@@ -18281,6 +18488,9 @@ function App() {
 								selectedIds,
 								batchMode,
 								isSearchActive: !!deferredSearch.trim(),
+								scrollRestoreKey: `${currentFolderId}:${deferredSearch.trim() ? "search" : "folder"}`,
+								scrollRestoreTopRef: pendingRestoreScrollRef,
+								scrollContainerRef: listScrollElRef,
 								isDraggingItem: !!dragState?.active,
 								draggedIds: dragState?.draggedIds ?? [],
 								dragHoverFolderId: dragState?.hoverFolderId ?? null,

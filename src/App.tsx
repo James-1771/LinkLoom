@@ -115,6 +115,13 @@ interface LinkLoomSharePluginApi {
 
 const LinkLoomShare = registerPlugin<LinkLoomSharePluginApi>('LinkLoomShare');
 
+interface LinkLoomNavPluginApi {
+  setBackEnabled(options: {enabled: boolean}): Promise<void>;
+  addListener(eventName: 'backPressed', listenerFunc: () => void): Promise<PluginListenerHandle>;
+}
+
+const LinkLoomNav = registerPlugin<LinkLoomNavPluginApi>('LinkLoomNav');
+
 export default function App() {
   const [nodes, setNodes] = useState<BookmarkNode[]>([]);
   const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
@@ -125,6 +132,10 @@ export default function App() {
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set());
   const [isMobileTreeOpen, setIsMobileTreeOpen] = useState(false);
   const [isTabletTreeVisible, setIsTabletTreeVisible] = useState(true);
+  const listScrollElRef = useRef<HTMLDivElement | null>(null);
+  const folderScrollMapRef = useRef<Map<string, number>>(new Map());
+  const searchSavedScrollRef = useRef<{folderId: string; scrollTop: number} | null>(null);
+  const pendingRestoreScrollRef = useRef<number | null>(null);
 
   // Search
   const [searchOpen, setSearchOpen] = useState(false);
@@ -429,9 +440,51 @@ export default function App() {
     []
   );
 
+  const handleSearchQueryChange = useCallback(
+    (nextQuery: string) => {
+      const wasEmpty = !searchQuery.trim();
+      const willBeEmpty = !nextQuery.trim();
+      if (wasEmpty && !willBeEmpty) {
+        searchSavedScrollRef.current = {
+          folderId: currentFolderId,
+          scrollTop: listScrollElRef.current?.scrollTop ?? 0,
+        };
+        pendingRestoreScrollRef.current = 0;
+      } else if (!wasEmpty && willBeEmpty) {
+        if (searchSavedScrollRef.current?.folderId === currentFolderId) {
+          pendingRestoreScrollRef.current = searchSavedScrollRef.current.scrollTop;
+        }
+        searchSavedScrollRef.current = null;
+      }
+      setSearchQuery(nextQuery);
+    },
+    [currentFolderId, searchQuery]
+  );
+
   // Navigation
   const handleSelectFolder = useCallback(
-    (folderId: string) => {
+    (folderId: string, navDirection: 'up' | 'down' | 'auto' = 'auto') => {
+      if (folderId !== currentFolderId) {
+        const isGoingUp =
+          navDirection === 'up' ||
+          (navDirection === 'auto' &&
+            (folderId === ROOT_ID || isDescendantOrSelf(index, currentFolderId, folderId)));
+
+        searchSavedScrollRef.current = null;
+        if (isGoingUp) {
+          folderScrollMapRef.current.delete(currentFolderId);
+          pendingRestoreScrollRef.current = folderScrollMapRef.current.get(folderId) ?? 0;
+        } else {
+          if (!searchQuery.trim()) {
+            folderScrollMapRef.current.set(
+              currentFolderId,
+              listScrollElRef.current?.scrollTop ?? 0
+            );
+          }
+          pendingRestoreScrollRef.current = 0;
+        }
+      }
+
       setCurrentFolderId(folderId);
       setIsMobileTreeOpen(false);
       // Expand ancestors in tree
@@ -459,7 +512,7 @@ export default function App() {
         });
       }
     },
-    [activeShare, index]
+    [activeShare, currentFolderId, index, searchQuery]
   );
 
   const handleToggleExpand = useCallback((folderId: string) => {
@@ -916,6 +969,9 @@ export default function App() {
           await replaceAllBookmarkData(finalNodes, res.icons, (p) =>
             setProgressPercent(92 + Math.round(p * 0.08))
           );
+          folderScrollMapRef.current.clear();
+          searchSavedScrollRef.current = null;
+          pendingRestoreScrollRef.current = 0;
           setNodes(finalNodes);
           setCurrentFolderId(ROOT_ID);
           setAnchorId(null);
@@ -980,12 +1036,20 @@ export default function App() {
         );
 
         const dateStamp = new Date().toISOString().slice(0, 10);
-        triggerFileDownload(
+        const saveRes = await triggerFileDownload(
           res.html,
           `bookmarks_${target}_${dateStamp}.html`,
           'text/html;charset=utf-8'
         );
-        showToast(lang === 'ru' ? 'Файл экспорта сформирован' : 'Export file downloaded');
+        if (saveRes.status === 'saved') {
+          showToast(
+            lang === 'ru'
+              ? `Сохранено: ${saveRes.fileName || 'HTML'}`
+              : `Saved: ${saveRes.fileName || 'HTML'}`
+          );
+        } else {
+          showToast(lang === 'ru' ? 'Сохранение отменено' : 'Save canceled');
+        }
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Export error');
       } finally {
@@ -1010,12 +1074,20 @@ export default function App() {
         settings: settings as unknown as Record<string, unknown>,
       });
       const dateStamp = new Date().toISOString().slice(0, 10);
-      triggerFileDownload(
+      const saveRes = await triggerFileDownload(
         res.json,
         `linkloom_backup_${dateStamp}.bmvault.json`,
         'application/json;charset=utf-8'
       );
-      showToast(lang === 'ru' ? 'Резервная копия сохранена' : 'Backup downloaded');
+      if (saveRes.status === 'saved') {
+        showToast(
+          lang === 'ru'
+            ? `Сохранено: ${saveRes.fileName || 'backup'}`
+            : `Saved: ${saveRes.fileName || 'backup'}`
+        );
+      } else {
+        showToast(lang === 'ru' ? 'Сохранение отменено' : 'Save canceled');
+      }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Backup error');
     } finally {
@@ -1027,6 +1099,9 @@ export default function App() {
   const handleClearDatabase = useCallback(async () => {
     clearIconMemoryCache();
     await clearAllBookmarkData();
+    folderScrollMapRef.current.clear();
+    searchSavedScrollRef.current = null;
+    pendingRestoreScrollRef.current = 0;
     setNodes([]);
     setCurrentFolderId(ROOT_ID);
     setAnchorId(null);
@@ -1037,6 +1112,129 @@ export default function App() {
 
   const currentFolderParentId =
     currentFolderId !== ROOT_ID ? index.nodeMap.get(currentFolderId)?.parentId ?? ROOT_ID : null;
+
+  const canHandleSystemBack =
+    !!confirmDeleteTarget ||
+    batchModalOpen ||
+    settingsOpen ||
+    iebModal.open ||
+    folderPickerState.open ||
+    addEditState.open ||
+    !!browserNode ||
+    !!inspectorNode ||
+    topMenuOpen ||
+    isMobileTreeOpen ||
+    batchMode ||
+    searchOpen ||
+    searchQuery.trim() !== '' ||
+    currentFolderId !== ROOT_ID;
+
+  const handleSystemBack = useCallback(() => {
+    if (confirmDeleteTarget) {
+      setConfirmDeleteTarget(null);
+      return;
+    }
+    if (batchModalOpen) {
+      setBatchModalOpen(false);
+      return;
+    }
+    if (settingsOpen) {
+      setSettingsOpen(false);
+      return;
+    }
+    if (iebModal.open) {
+      setIebModal((s) => ({...s, open: false}));
+      return;
+    }
+    if (folderPickerState.open) {
+      setFolderPickerState((s) => ({...s, open: false}));
+      return;
+    }
+    if (addEditState.open) {
+      setAddEditState((s) => ({
+        ...s,
+        open: false,
+        prefill: null,
+        targetFolderId: null,
+        defaultPosition: 'below-selected',
+      }));
+      return;
+    }
+    if (browserNode) {
+      setBrowserNode(null);
+      return;
+    }
+    if (inspectorNode) {
+      setInspectorNode(null);
+      return;
+    }
+    if (topMenuOpen) {
+      setTopMenuOpen(false);
+      return;
+    }
+    if (isMobileTreeOpen) {
+      setIsMobileTreeOpen(false);
+      setActiveShare(null);
+      return;
+    }
+    if (batchMode) {
+      setSelectedIds(new Set());
+      setBatchMode(false);
+      return;
+    }
+    if (searchQuery.trim() !== '' || searchOpen) {
+      if (searchQuery.trim() !== '') {
+        handleSearchQueryChange('');
+      }
+      setSearchOpen(false);
+      return;
+    }
+    if (currentFolderId !== ROOT_ID) {
+      handleSelectFolder(currentFolderParentId ?? ROOT_ID, 'up');
+    }
+  }, [
+    addEditState.open,
+    batchModalOpen,
+    batchMode,
+    browserNode,
+    confirmDeleteTarget,
+    currentFolderId,
+    currentFolderParentId,
+    folderPickerState.open,
+    handleSearchQueryChange,
+    handleSelectFolder,
+    iebModal.open,
+    inspectorNode,
+    isMobileTreeOpen,
+    searchOpen,
+    searchQuery,
+    settingsOpen,
+    topMenuOpen,
+  ]);
+
+  const systemBackHandlerRef = useRef(handleSystemBack);
+  systemBackHandlerRef.current = handleSystemBack;
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let alive = true;
+    let listener: PluginListenerHandle | undefined;
+    void LinkLoomNav.addListener('backPressed', () => {
+      systemBackHandlerRef.current();
+    }).then((h) => {
+      if (alive) listener = h;
+      else void h.remove();
+    });
+    return () => {
+      alive = false;
+      if (listener) void listener.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    void LinkLoomNav.setBackEnabled({enabled: canHandleSystemBack}).catch(() => undefined);
+  }, [canHandleSystemBack]);
 
   return (
     <div
@@ -1118,14 +1316,14 @@ export default function App() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => handleSearchQueryChange(e.target.value)}
             placeholder={formatT(lang, 'searchPlaceholder')}
             className="w-full bg-transparent text-xs outline-none"
           />
           {searchQuery && (
             <button
               type="button"
-              onClick={() => setSearchQuery('')}
+              onClick={() => handleSearchQueryChange('')}
               className="flex h-8 w-8 items-center justify-center rounded-lg"
               style={{color: 'var(--text-muted)'}}
             >
@@ -1282,14 +1480,14 @@ export default function App() {
               type="text"
               autoFocus
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchQueryChange(e.target.value)}
               placeholder={formatT(lang, 'searchPlaceholder')}
               className="w-full bg-transparent text-xs outline-none"
             />
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                onClick={() => handleSearchQueryChange('')}
                 className="flex h-8 w-8 items-center justify-center rounded-lg"
                 style={{color: 'var(--text-muted)'}}
               >
@@ -1448,7 +1646,7 @@ export default function App() {
               {currentFolderParentId && (
                 <button
                   type="button"
-                  onClick={() => handleSelectFolder(currentFolderParentId)}
+                  onClick={() => handleSelectFolder(currentFolderParentId, 'up')}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                   style={{color: 'var(--accent)'}}
                   aria-label="Back"
@@ -1460,7 +1658,7 @@ export default function App() {
                 type="button"
                 onClick={() => {
                   setSearchQuery('');
-                  handleSelectFolder(ROOT_ID);
+                  handleSelectFolder(ROOT_ID, 'up');
                 }}
                 className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold"
                 style={{
@@ -1617,6 +1815,9 @@ export default function App() {
               selectedIds={selectedIds}
               batchMode={batchMode}
               isSearchActive={!!deferredSearch.trim()}
+              scrollRestoreKey={`${currentFolderId}:${deferredSearch.trim() ? 'search' : 'folder'}`}
+              scrollRestoreTopRef={pendingRestoreScrollRef}
+              scrollContainerRef={listScrollElRef}
               isDraggingItem={!!dragState?.active}
               draggedIds={dragState?.draggedIds ?? []}
               dragHoverFolderId={dragState?.hoverFolderId ?? null}

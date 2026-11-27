@@ -1,3 +1,4 @@
+import {Capacitor, registerPlugin} from '@capacitor/core';
 import {
   DEFAULT_COLUMN_WIDTHS,
   DEFAULT_VISIBLE_COLUMNS,
@@ -6,6 +7,16 @@ import {
   type Language,
   type SortField,
 } from '../types/bookmarks';
+
+interface LinkLoomFilesPluginApi {
+  saveFile(options: {
+    content: string;
+    filename: string;
+    mimeType: string;
+  }): Promise<{saved: boolean; canceled?: boolean; fileName?: string}>;
+}
+
+const LinkLoomFiles = registerPlugin<LinkLoomFilesPluginApi>('LinkLoomFiles');
 
 const ALLOWED_COLUMNS = new Set<ColumnId>([
   'title',
@@ -153,7 +164,67 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function triggerFileDownload(content: string, filename: string, mimeType: string): void {
+export interface SaveFileOutcome {
+  status: 'saved' | 'canceled';
+  fileName?: string;
+}
+
+interface SavePickerWindow extends Window {
+  showSaveFilePicker?: (options: {
+    suggestedName?: string;
+    types?: Array<{description?: string; accept: Record<string, string[]>}>;
+  }) => Promise<{
+    name?: string;
+    createWritable: () => Promise<{
+      write: (data: Blob) => Promise<void>;
+      close: () => Promise<void>;
+    }>;
+  }>;
+}
+
+export async function triggerFileDownload(
+  content: string,
+  filename: string,
+  mimeType: string
+): Promise<SaveFileOutcome> {
+  if (Capacitor.isNativePlatform()) {
+    const res = await LinkLoomFiles.saveFile({content, filename, mimeType});
+    if (res.canceled || !res.saved) {
+      return {status: 'canceled'};
+    }
+    return {status: 'saved', fileName: res.fileName || filename};
+  }
+
+  const baseMime = mimeType.split(';')[0].trim() || 'application/octet-stream';
+  const extMatch = /\.[^.]+$/i.exec(filename);
+  const ext = extMatch ? extMatch[0].toLowerCase() : '';
+  const win = typeof window !== 'undefined' ? (window as SavePickerWindow) : null;
+
+  if (win?.showSaveFilePicker) {
+    try {
+      const handle = await win.showSaveFilePicker({
+        suggestedName: filename,
+        types: ext
+          ? [
+              {
+                description: ext.toUpperCase().slice(1),
+                accept: {[baseMime]: [ext]},
+              },
+            ]
+          : undefined,
+      });
+      const writable = await handle.createWritable();
+      await writable.write(new Blob([content], {type: mimeType}));
+      await writable.close();
+      return {status: 'saved', fileName: handle.name || filename};
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return {status: 'canceled'};
+      }
+      // Cross-origin iframe or unsupported restriction: fall through to Blob download
+    }
+  }
+
   const blob = new Blob([content], {type: mimeType});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -164,6 +235,7 @@ export function triggerFileDownload(content: string, filename: string, mimeType:
   a.click();
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return {status: 'saved', fileName: filename};
 }
 
 export function parseSharedBookmarkPayload(raw: {
