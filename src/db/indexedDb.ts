@@ -80,8 +80,13 @@ export async function getAllNodes(): Promise<BookmarkNode[]> {
     const tx = db.transaction(STORE_NODES, 'readonly');
     const store = tx.objectStore(STORE_NODES);
     const req = store.getAll();
-    req.onsuccess = () => resolve((req.result as BookmarkNode[]) || []);
-    req.onerror = () => reject(req.error);
+    let result: BookmarkNode[] = [];
+    req.onsuccess = () => {
+      result = (req.result as BookmarkNode[]) || [];
+    };
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = () => reject(tx.error ?? req.error ?? new Error('Failed to read bookmarks'));
+    tx.onabort = () => reject(tx.error ?? req.error ?? new Error('Bookmark read was aborted'));
   });
 }
 
@@ -176,22 +181,86 @@ export async function deleteNodesBatch(ids: string[]): Promise<void> {
   }
 }
 
+async function writeBookmarkDataAtomically(
+  nodes: BookmarkNode[],
+  icons: IconRecord[],
+  options: {replace: boolean; onProgress?: (percent: number) => void}
+): Promise<void> {
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction([STORE_NODES, STORE_ICONS], 'readwrite');
+    const nodeStore = tx.objectStore(STORE_NODES);
+    const iconStore = tx.objectStore(STORE_ICONS);
+    let settled = false;
+    const fail = () => {
+      if (settled) return;
+      settled = true;
+      reject(tx.error ?? new Error('IndexedDB transaction failed'));
+    };
+
+    tx.oncomplete = () => {
+      if (settled) return;
+      settled = true;
+      resolve();
+    };
+    tx.onerror = fail;
+    tx.onabort = fail;
+
+    if (options.replace) {
+      nodeStore.clear();
+      iconStore.clear();
+    }
+
+    const total = icons.length + nodes.length;
+    let written = 0;
+    const reportProgress = () => {
+      written += 1;
+      if (options.onProgress && (written % 500 === 0 || written === total)) {
+        options.onProgress(total === 0 ? 100 : Math.round((written / total) * 100));
+      }
+    };
+
+    try {
+      for (const icon of icons) {
+        iconStore.put(icon);
+        reportProgress();
+      }
+      for (const node of nodes) {
+        nodeStore.put(node);
+        reportProgress();
+      }
+      if (total === 0) options.onProgress?.(100);
+    } catch (error) {
+      try {
+        tx.abort();
+      } catch {
+        // The transaction may already have been aborted by IndexedDB.
+      }
+      if (!settled) {
+        settled = true;
+        reject(error instanceof Error ? error : new Error(String(error)));
+      }
+    }
+  });
+  void requestPersistentStorage();
+}
+
+/** Replaces nodes and icons in one read-write transaction, so a failed restore rolls back. */
 export async function replaceAllBookmarkData(
   nodes: BookmarkNode[],
   icons: IconRecord[],
   onProgress?: (percent: number) => void
 ): Promise<void> {
-  const db = await openDb();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction([STORE_NODES, STORE_ICONS], 'readwrite');
-    tx.objectStore(STORE_NODES).clear();
-    tx.objectStore(STORE_ICONS).clear();
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  await putIconsBatch(icons);
-  await putNodesBatch(nodes, onProgress);
-  void requestPersistentStorage();
+  await writeBookmarkDataAtomically(nodes, icons, {replace: true, onProgress});
+}
+
+/** Adds imported nodes and icons in one transaction without exposing a partial import. */
+export async function appendBookmarkData(
+  nodes: BookmarkNode[],
+  icons: IconRecord[],
+  onProgress?: (percent: number) => void
+): Promise<void> {
+  await writeBookmarkDataAtomically(nodes, icons, {replace: false, onProgress});
 }
 
 export async function clearAllBookmarkData(): Promise<void> {
@@ -220,10 +289,13 @@ export async function loadSettings(): Promise<Partial<AppSettings> | null> {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE_SETTINGS, 'readonly');
     const req = tx.objectStore(STORE_SETTINGS).get('app_settings');
+    let result: Partial<AppSettings> | null = null;
     req.onsuccess = () => {
       const row = req.result as {key: string; value: Partial<AppSettings>} | undefined;
-      resolve(row?.value ?? null);
+      result = row?.value ?? null;
     };
-    req.onerror = () => reject(req.error);
+    tx.oncomplete = () => resolve(result);
+    tx.onerror = () => reject(tx.error ?? req.error ?? new Error('Failed to read settings'));
+    tx.onabort = () => reject(tx.error ?? req.error ?? new Error('Settings read was aborted'));
   });
 }

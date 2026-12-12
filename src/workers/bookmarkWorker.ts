@@ -36,21 +36,58 @@ function sanitizeRawAttributes(raw: unknown): Record<string, string> | undefined
 }
 
 function sanitizeBackupNodes(rawNodes: unknown[]): BookmarkNode[] {
+  const MAX_BACKUP_NODES = 500_000;
+  const MAX_ID_LENGTH = 512;
+  const MAX_TITLE_LENGTH = 16_384;
+  const MAX_URL_LENGTH = 65_536;
+  const MAX_DESCRIPTION_LENGTH = 65_536;
+
+  if (rawNodes.length > MAX_BACKUP_NODES) {
+    throw new Error(`Backup contains too many items (${rawNodes.length}). Maximum supported: ${MAX_BACKUP_NODES}.`);
+  }
+
   const valid: BookmarkNode[] = [];
+  const ids = new Set<string>();
   for (let i = 0; i < rawNodes.length; i++) {
     const item = rawNodes[i];
-    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new Error(`Invalid backup: item ${i + 1} is not an object.`);
+    }
     const n = item as Record<string, unknown>;
-    if (typeof n.id !== 'string' || !n.id) continue;
-    const type =
-      n.type === 'folder' || n.type === 'bookmark' || n.type === 'separator'
-        ? n.type
-        : 'bookmark';
+    if (
+      typeof n.id !== 'string' ||
+      !n.id ||
+      n.id.length > MAX_ID_LENGTH ||
+      n.id === ROOT_ID
+    ) {
+      throw new Error(`Invalid backup: item ${i + 1} has an invalid ID.`);
+    }
+    if (ids.has(n.id)) {
+      throw new Error(`Invalid backup: duplicate item ID "${n.id}".`);
+    }
+    ids.add(n.id);
+
+    if (n.type !== 'folder' && n.type !== 'bookmark' && n.type !== 'separator') {
+      throw new Error(`Invalid backup: item "${n.id}" has an unsupported type.`);
+    }
+    if (n.parentId !== undefined && n.parentId !== null && typeof n.parentId !== 'string') {
+      throw new Error(`Invalid backup: item "${n.id}" has an invalid parent ID.`);
+    }
+    if (typeof n.title === 'string' && n.title.length > MAX_TITLE_LENGTH) {
+      throw new Error(`Invalid backup: title for item "${n.id}" is too long.`);
+    }
+    if (typeof n.url === 'string' && n.url.length > MAX_URL_LENGTH) {
+      throw new Error(`Invalid backup: URL for item "${n.id}" is too long.`);
+    }
+    if (typeof n.description === 'string' && n.description.length > MAX_DESCRIPTION_LENGTH) {
+      throw new Error(`Invalid backup: description for item "${n.id}" is too long.`);
+    }
+
     const node: BookmarkNode = {
       id: n.id,
       parentId: typeof n.parentId === 'string' && n.parentId ? n.parentId : null,
       order: typeof n.order === 'number' && Number.isFinite(n.order) ? n.order : i,
-      type,
+      type: n.type,
       title: typeof n.title === 'string' ? n.title : '',
     };
     if (typeof n.url === 'string') node.url = n.url;
@@ -87,6 +124,38 @@ function sanitizeBackupNodes(rawNodes: unknown[]): BookmarkNode[] {
     }
     valid.push(node);
   }
+
+  const nodeById = new Map(valid.map((node) => [node.id, node]));
+  for (const node of valid) {
+    if (!node.parentId || node.parentId === ROOT_ID) continue;
+    const parent = nodeById.get(node.parentId);
+    if (!parent) {
+      throw new Error(`Invalid backup: parent "${node.parentId}" for item "${node.id}" does not exist.`);
+    }
+    if (parent.type !== 'folder') {
+      throw new Error(`Invalid backup: parent "${node.parentId}" for item "${node.id}" is not a folder.`);
+    }
+  }
+
+  // Each node has at most one parent. An iterative color walk detects cycles without recursion.
+  const state = new Map<string, 0 | 1 | 2>();
+  for (const node of valid) {
+    if (state.get(node.id) === 2) continue;
+    const path: string[] = [];
+    let current: string | null = node.id;
+    while (current && current !== ROOT_ID) {
+      const currentState = state.get(current) ?? 0;
+      if (currentState === 2) break;
+      if (currentState === 1) {
+        throw new Error(`Invalid backup: circular folder relationship detected at "${current}".`);
+      }
+      state.set(current, 1);
+      path.push(current);
+      current = nodeById.get(current)?.parentId ?? null;
+    }
+    for (const id of path) state.set(id, 2);
+  }
+
   return valid;
 }
 
@@ -162,6 +231,7 @@ export type WorkerResponse =
       requestId: string;
       type: 'EXPORT_RESULT';
       html: string;
+      skippedElements: number;
     }
   | {
       requestId: string;
@@ -676,6 +746,22 @@ function parseChromiumJson(
   let idCounter = 1;
   let bookmarksCount = 0;
   let foldersCount = 0;
+  let skippedDepthCount = 0;
+
+  const countSubtreeNodes = (root: ChromiumJsonNode): number => {
+    const stack: ChromiumJsonNode[] = [root];
+    let count = 0;
+    while (stack.length > 0) {
+      const current = stack.pop()!;
+      count += 1;
+      if (Array.isArray(current.children)) {
+        for (const child of current.children) {
+          if (child && typeof child === 'object') stack.push(child);
+        }
+      }
+    }
+    return count;
+  };
 
   const walk = (
     item: ChromiumJsonNode,
@@ -684,7 +770,10 @@ function parseChromiumJson(
     depth: number,
     role?: FolderRole
   ) => {
-    if (depth > MAX_FOLDER_DEPTH) return;
+    if (depth > MAX_FOLDER_DEPTH) {
+      skippedDepthCount += countSubtreeNodes(item);
+      return;
+    }
     const id = makeId(idCounter++);
     if (item.type === 'folder' || item.children) {
       const folder: BookmarkNode = {
@@ -746,6 +835,14 @@ function parseChromiumJson(
           messageEn: 'Detected internal Chromium Bookmarks JSON file. Converted into vault structure.',
           count: 1,
         },
+        ...(skippedDepthCount > 0
+          ? [{
+              code: 'DEPTH_LIMIT' as const,
+              messageRu: `Из-за ограничения глубины вложенности ${MAX_FOLDER_DEPTH} пропущено элементов.`,
+              messageEn: `Items were skipped because the maximum folder depth is ${MAX_FOLDER_DEPTH}.`,
+              count: skippedDepthCount,
+            }]
+          : []),
       ],
       durationMs: Math.round(performance.now() - t0),
     },
@@ -902,7 +999,7 @@ function serializeNetscapeHtml(
   icons: Record<string, string>,
   target: BrowserTarget,
   options: ExportConflictOptions
-): string {
+): {html: string; skippedElements: number} {
   const childrenMap = new Map<string, BookmarkNode[]>();
   for (const n of nodes) {
     const pid = n.parentId ?? ROOT_ID;
@@ -932,11 +1029,33 @@ function serializeNetscapeHtml(
   const total = nodes.length || 1;
   let pendingSeparatorPrefix = '';
   const seenExportUrls = new Set<string>();
+  let skippedElements = 0;
+
+  const countSkippedDescendants = (parentId: string): number => {
+    const stack = [...(childrenMap.get(parentId) || [])];
+    const seen = new Set<string>();
+    let count = 0;
+    while (stack.length > 0) {
+      const node = stack.pop()!;
+      if (seen.has(node.id)) continue;
+      seen.add(node.id);
+      count += 1;
+      if (node.type === 'folder') {
+        const childNodes = childrenMap.get(node.id);
+        if (childNodes) stack.push(...childNodes);
+      }
+    }
+    return count;
+  };
 
   const visitedFolders = new Set<string>();
 
   const emitFolder = (parentId: string, depth: number) => {
-    if (depth > MAX_FOLDER_DEPTH || visitedFolders.has(parentId)) return;
+    if (depth > MAX_FOLDER_DEPTH) {
+      skippedElements += countSkippedDescendants(parentId);
+      return;
+    }
+    if (visitedFolders.has(parentId)) return;
     visitedFolders.add(parentId);
     const indent = '    '.repeat(depth);
     const list = childrenMap.get(parentId);
@@ -1057,7 +1176,7 @@ function serializeNetscapeHtml(
 
   emitFolder(ROOT_ID, 1);
   chunks.push('</DL><p>\n');
-  return chunks.join('');
+  return {html: chunks.join(''), skippedElements};
 }
 
 workerSelf.onmessage = async (e: MessageEvent<WorkerRequest>) => {
@@ -1069,6 +1188,9 @@ workerSelf.onmessage = async (e: MessageEvent<WorkerRequest>) => {
       if (trimmed.startsWith('{')) {
         const obj = JSON.parse(rawText) as Partial<BackupArchive> & {roots?: unknown};
         if (obj.format === 'markvault-backup' && Array.isArray(obj.nodes)) {
+          if (obj.version !== 1) {
+            throw new Error(`Unsupported backup version: ${String(obj.version)}.`);
+          }
           const safeNodes = sanitizeBackupNodes(obj.nodes);
           const safeIcons = sanitizeBackupIcons(obj.icons);
           const safeSettings = obj.settings ? sanitizeSettings(obj.settings) : undefined;
@@ -1129,7 +1251,7 @@ workerSelf.onmessage = async (e: MessageEvent<WorkerRequest>) => {
     }
 
     if (req.action === 'SERIALIZE_EXPORT') {
-      const html = serializeNetscapeHtml(
+      const result = serializeNetscapeHtml(
         req.requestId,
         req.nodes,
         req.icons,
@@ -1139,7 +1261,8 @@ workerSelf.onmessage = async (e: MessageEvent<WorkerRequest>) => {
       workerSelf.postMessage({
         requestId: req.requestId,
         type: 'EXPORT_RESULT',
-        html,
+        html: result.html,
+        skippedElements: result.skippedElements,
       } satisfies WorkerResponse);
       return;
     }

@@ -66,7 +66,8 @@ export interface ImportWarning {
     | 'UNCLOSED_FOLDERS'
     | 'CHROMIUM_JSON_DETECTED'
     | 'NON_STANDARD_FORMAT'
-    | 'EMPTY_FILE';
+    | 'EMPTY_FILE'
+    | 'DEPTH_LIMIT';
   messageRu: string;
   messageEn: string;
   sample?: string;

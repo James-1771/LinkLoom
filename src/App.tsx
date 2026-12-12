@@ -44,10 +44,10 @@ import {TagEditModal} from './components/TagEditModal';
 import {
   clearAllBookmarkData,
   deleteNodesBatch,
+  appendBookmarkData,
   getAllIcons,
   getAllNodes,
   loadSettings,
-  putIconsBatch,
   putNodesBatch,
   replaceAllBookmarkData,
   requestPersistentStorage,
@@ -132,6 +132,7 @@ export default function App() {
   const [nodes, setNodes] = useState<BookmarkNode[]>([]);
   const [settings, setSettings] = useState<AppSettings>(INITIAL_SETTINGS);
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Navigation & View State
   const [currentFolderId, setCurrentFolderId] = useState<string>(ROOT_ID);
@@ -237,18 +238,29 @@ export default function App() {
     let alive = true;
     (async () => {
       try {
-        const [savedSettings, loadedNodes] = await Promise.all([loadSettings(), getAllNodes()]);
+        const [nodesResult, settingsResult] = await Promise.allSettled([getAllNodes(), loadSettings()]);
         if (!alive) return;
-        if (savedSettings) {
-          const clean = sanitizeSettings(savedSettings);
+        if (nodesResult.status === 'rejected') throw nodesResult.reason;
+
+        setNodes(nodesResult.value);
+        if (settingsResult.status === 'fulfilled' && settingsResult.value) {
+          const clean = sanitizeSettings(settingsResult.value);
           setSettings((prev) => ({
             ...prev,
             ...clean,
             columnWidths: {...DEFAULT_COLUMN_WIDTHS, ...(clean.columnWidths || {})},
           }));
+        } else if (settingsResult.status === 'rejected') {
+          showToast(
+            lang === 'ru'
+              ? 'Не удалось загрузить настройки. Используются значения по умолчанию.'
+              : 'Could not load settings. Default preferences are being used.'
+          );
         }
-        setNodes(loadedNodes);
+        setLoadError(null);
         void requestPersistentStorage();
+      } catch (err) {
+        if (alive) setLoadError(err instanceof Error ? err.message : String(err));
       } finally {
         if (alive) setIsLoaded(true);
       }
@@ -256,7 +268,7 @@ export default function App() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [showToast]);
 
   // Apply Theme, SystemBars icon contrast & UI Scale to root element
   useEffect(() => {
@@ -741,11 +753,22 @@ export default function App() {
       siblingId?: string,
       edge: 'before' | 'after' = 'after'
     ) => {
-      const validIds = sourceIds.filter((srcId) => {
+      const requestedIds = Array.from(new Set(sourceIds));
+      const requestedSet = new Set(requestedIds);
+      const validIds = requestedIds.filter((srcId) => {
         const src = index.nodeMap.get(srcId);
         if (!src) return false;
         if (src.type === 'folder' && isDescendantOrSelf(index, targetFolderId, srcId)) {
           return false;
+        }
+
+        // Moving a selected folder already moves its descendants as part of the subtree.
+        let parentId = src.parentId;
+        const visitedParents = new Set<string>();
+        while (parentId && parentId !== ROOT_ID && !visitedParents.has(parentId)) {
+          if (requestedSet.has(parentId)) return false;
+          visitedParents.add(parentId);
+          parentId = index.nodeMap.get(parentId)?.parentId ?? null;
         }
         return true;
       });
@@ -1095,6 +1118,7 @@ export default function App() {
   const handleImportFile = useCallback(
     async (file: File, mode: 'replace' | 'append') => {
       setIsBusy(true);
+      setLastImportReport(null);
       setProgressPercent(2);
       setProgressProcessed(0);
       try {
@@ -1108,10 +1132,31 @@ export default function App() {
           }
         );
 
-        setLastImportReport(res.report);
+        if (res.nodes.length === 0 || res.report.warnings.some((warning) => warning.code === 'EMPTY_FILE')) {
+          throw new Error(
+            lang === 'ru'
+              ? 'Файл не содержит закладок или папок. Текущая библиотека не изменена.'
+              : 'The file contains no bookmarks or folders. Your current library was not changed.'
+          );
+        }
         let finalNodes = res.nodes;
         if (mode === 'append') {
-          const wrapperId = createNodeId();
+          const existingIds = new Set(index.nodeMap.keys());
+          const allocateUniqueId = () => {
+            let candidate = createNodeId();
+            while (existingIds.has(candidate)) candidate = createNodeId();
+            existingIds.add(candidate);
+            return candidate;
+          };
+          const wrapperId = allocateUniqueId();
+          const idMap = new Map<string, string>();
+          for (const node of res.nodes) {
+            if (idMap.has(node.id)) {
+              throw new Error(`Import contains a duplicate item ID: ${node.id}`);
+            }
+            idMap.set(node.id, allocateUniqueId());
+          }
+
           const nowSec = Math.floor(Date.now() / 1000);
           const rootChildren = index.childrenMap.get(ROOT_ID) || [];
           const wrapperFolder: BookmarkNode = {
@@ -1125,16 +1170,21 @@ export default function App() {
           };
           finalNodes = [
             wrapperFolder,
-            ...res.nodes.map((n) => ({
-              ...n,
-              parentId: !n.parentId || n.parentId === ROOT_ID ? wrapperId : n.parentId,
-            })),
+            ...res.nodes.map((node) => {
+              const parentId = !node.parentId || node.parentId === ROOT_ID
+                ? wrapperId
+                : idMap.get(node.parentId);
+              if (!parentId) {
+                throw new Error(`Import contains an unresolved parent ID for item: ${node.id}`);
+              }
+              return {...node, id: idMap.get(node.id)!, parentId};
+            }),
           ];
-          await putIconsBatch(res.icons);
-          await putNodesBatch(finalNodes, (p) => setProgressPercent(92 + Math.round(p * 0.08)));
+          await appendBookmarkData(finalNodes, res.icons, (p) =>
+            setProgressPercent(92 + Math.round(p * 0.08))
+          );
           setNodes((prev) => [...prev, ...finalNodes]);
           setCurrentFolderId(wrapperId);
-          void requestPersistentStorage();
         } else {
           clearIconMemoryCache();
           await replaceAllBookmarkData(finalNodes, res.icons, (p) =>
@@ -1153,6 +1203,7 @@ export default function App() {
             updateSettings(sanitizeSettings(res.restoredSettings));
           }
         }
+        setLastImportReport(res.report);
         setConflictReport(null);
       } catch (err) {
         showToast(err instanceof Error ? err.message : 'Import error');
@@ -1161,7 +1212,7 @@ export default function App() {
         setProgressPercent(0);
       }
     },
-    [index.childrenMap, showToast, updateSettings]
+    [index.childrenMap, index.nodeMap, lang, showToast, updateSettings]
   );
 
   const handleAnalyzeExport = useCallback(
@@ -1215,11 +1266,15 @@ export default function App() {
           'text/html;charset=utf-8'
         );
         if (saveRes.status === 'saved') {
-          showToast(
-            lang === 'ru'
-              ? `Сохранено: ${saveRes.fileName || 'HTML'}`
-              : `Saved: ${saveRes.fileName || 'HTML'}`
-          );
+          const savedMessage = lang === 'ru'
+            ? `Сохранено: ${saveRes.fileName || 'HTML'}`
+            : `Saved: ${saveRes.fileName || 'HTML'}`;
+          const skippedMessage = res.skippedElements > 0
+            ? lang === 'ru'
+              ? ` Пропущено элементов из-за ограничения глубины: ${res.skippedElements}.`
+              : ` Items skipped because of the depth limit: ${res.skippedElements}.`
+            : '';
+          showToast(savedMessage + skippedMessage);
         } else {
           showToast(lang === 'ru' ? 'Сохранение отменено' : 'Save canceled');
         }
@@ -1423,6 +1478,28 @@ export default function App() {
     if (!Capacitor.isNativePlatform()) return;
     void LinkLoomNav.setBackEnabled({enabled: canHandleSystemBack}).catch(() => undefined);
   }, [canHandleSystemBack]);
+
+  if (loadError) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center p-4" style={{backgroundColor: 'var(--bg-canvas)', color: 'var(--text-main)'}}>
+        <div className="w-full max-w-lg space-y-4 rounded-2xl border p-5 text-center shadow-sm" style={{backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-strong)'}}>
+          <div className="text-lg font-bold">{lang === 'ru' ? 'Не удалось загрузить библиотеку' : 'Could not load your library'}</div>
+          <p className="text-sm leading-relaxed" style={{color: 'var(--text-muted)'}}>
+            {lang === 'ru'
+              ? 'Приложение не смогло прочитать локальную базу данных. База не очищалась: ваши данные могут по-прежнему находиться на устройстве. Не выполняйте импорт с заменой и не очищайте хранилище.'
+              : 'The app could not read its local database. The database was not cleared, and your data may still be on this device. Do not replace or clear the stored data.'}
+          </p>
+          <details className="rounded-xl p-3 text-left text-xs" style={{backgroundColor: 'var(--bg-surface)'}}>
+            <summary className="cursor-pointer font-semibold">{lang === 'ru' ? 'Подробности ошибки' : 'Error details'}</summary>
+            <pre className="mt-2 whitespace-pre-wrap break-words">{loadError}</pre>
+          </details>
+          <button type="button" onClick={() => window.location.reload()} className="min-h-11 rounded-xl px-5 text-sm font-semibold" style={{backgroundColor: 'var(--accent)', color: 'var(--accent-fg)'}}>
+            {lang === 'ru' ? 'Повторить попытку' : 'Try again'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
