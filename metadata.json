@@ -1,6 +1,0 @@
-{
-  "name": "MarkVault",
-  "description": "Offline Android bookmark manager for Firefox and Chromium supporting up to 70,000 bookmarks with lossless round-trip import, export conflict diagnostics, and local device backup.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
