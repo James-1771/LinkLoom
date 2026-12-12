@@ -1,7 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <string name="app_name">LinkLoom</string>
-    <string name="title_activity_main">LinkLoom</string>
-    <string name="package_name">dev.linkloom.app</string>
-    <string name="custom_url_scheme">dev.linkloom.app</string>
-</resources>
