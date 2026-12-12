@@ -1,6 +1,7 @@
 import React, {useCallback, useDeferredValue, useEffect, useMemo, useRef, useState} from 'react';
 import {Capacitor, registerPlugin, type PluginListenerHandle} from '@capacitor/core';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRightLeft,
   CheckSquare,
@@ -23,6 +24,7 @@ import {
   Search,
   Settings,
   Sun,
+  Tag,
   Trash2,
   X,
 } from 'lucide-react';
@@ -38,6 +40,7 @@ import {InspectorSheet} from './components/InspectorSheet';
 import {OfflineIndicator} from './components/OfflineIndicator';
 import {PWAInstallButton} from './components/PWAInstallButton';
 import {SettingsModal} from './components/SettingsModal';
+import {TagEditModal} from './components/TagEditModal';
 import {
   clearAllBookmarkData,
   deleteNodesBatch,
@@ -77,10 +80,13 @@ import {
   collectSubtreeIds,
   computeInsertionUpdates,
   createNodeId,
+  findDuplicateBookmarksByUrl,
   getBreadcrumbs,
+  getFolderPathString,
   isDescendantOrSelf,
   searchNodes,
   sortNodesList,
+  type TagSummary,
 } from './utils/treeIndex';
 import {runWorkerTask} from './utils/workerClient';
 import type {WorkerResponse} from './workers/bookmarkWorker';
@@ -129,6 +135,7 @@ export default function App() {
 
   // Navigation & View State
   const [currentFolderId, setCurrentFolderId] = useState<string>(ROOT_ID);
+  const [selectedTag, setSelectedTag] = useState<{key: string; name: string} | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(() => new Set());
   const [isMobileTreeOpen, setIsMobileTreeOpen] = useState(false);
   const [isTabletTreeVisible, setIsTabletTreeVisible] = useState(true);
@@ -153,6 +160,7 @@ export default function App() {
   // Modals & Sheets
   const [inspectorNode, setInspectorNode] = useState<BookmarkNode | null>(null);
   const [browserNode, setBrowserNode] = useState<BookmarkNode | null>(null);
+  const [editingTag, setEditingTag] = useState<TagSummary | null>(null);
   const [addEditState, setAddEditState] = useState<{
     open: boolean;
     mode: 'add' | 'edit';
@@ -369,18 +377,48 @@ export default function App() {
   // Build Tree Index (O(N))
   const index = useMemo(() => buildTreeIndex(nodes), [nodes]);
 
-  const breadcrumbs = useMemo(
-    () => getBreadcrumbs(index, currentFolderId),
-    [index, currentFolderId]
+  const existingTagKeys = useMemo(
+    () => new Set(index.tagSummaries.map((t) => t.key)),
+    [index.tagSummaries]
   );
 
-  // Compute displayed items (either search results or sorted current folder children)
+  const breadcrumbs = useMemo(
+    () => (selectedTag ? [] : getBreadcrumbs(index, currentFolderId)),
+    [index, currentFolderId, selectedTag]
+  );
+
+  // Compute displayed items (search results, selected tag view, or sorted current folder children)
   const displayedItems = useMemo(() => {
     const q = deferredSearch.trim();
     if (q) {
+      if (!searchAllVault && selectedTag) {
+        const tagNodes = nodes.filter(
+          (n) =>
+            n.type !== 'separator' &&
+            !!n.tags?.some((t) => t.trim().toLowerCase() === selectedTag.key)
+        );
+        const matched = searchNodes(tagNodes, index, q, null);
+        return sortNodesList(
+          matched,
+          settings.sortField === 'order' ? 'title' : settings.sortField,
+          settings.sortDirection
+        );
+      }
       const matched = searchNodes(nodes, index, q, searchAllVault ? null : currentFolderId);
       return sortNodesList(
         matched,
+        settings.sortField === 'order' ? 'title' : settings.sortField,
+        settings.sortDirection
+      );
+    }
+    if (selectedTag) {
+      const tagged = nodes.filter(
+        (n) =>
+          n.type !== 'separator' &&
+          !!n.tags?.some((t) => t.trim().toLowerCase() === selectedTag.key)
+      );
+      return sortNodesList(
+        tagged,
         settings.sortField === 'order' ? 'title' : settings.sortField,
         settings.sortDirection
       );
@@ -398,6 +436,7 @@ export default function App() {
     deferredSearch,
     searchAllVault,
     currentFolderId,
+    selectedTag,
     settings.sortField,
     settings.sortDirection,
   ]);
@@ -408,6 +447,27 @@ export default function App() {
   );
 
   const lang = settings.language;
+
+  const shareDuplicates = useMemo(() => {
+    if (!activeShare?.url) return [];
+    return findDuplicateBookmarksByUrl(nodes, activeShare.url);
+  }, [activeShare?.url, nodes]);
+
+  const shareDuplicateFolderText = useMemo(() => {
+    if (shareDuplicates.length === 0) return '';
+    const rootLabel = formatT(lang, 'allBookmarks');
+    const uniquePaths: string[] = [];
+    const seen = new Set<string>();
+    for (const dup of shareDuplicates) {
+      const path = getFolderPathString(index, dup.parentId, rootLabel);
+      if (!seen.has(path)) {
+        seen.add(path);
+        uniquePaths.push(path);
+        if (uniquePaths.length >= 2) break;
+      }
+    }
+    return formatT(lang, 'shareDuplicateInFolder', {folder: uniquePaths.join(', ')});
+  }, [shareDuplicates, index, lang]);
 
   // Apply batch node updates to React state + IndexedDB
   const applyNodeChanges = useCallback(
@@ -464,7 +524,12 @@ export default function App() {
   // Navigation
   const handleSelectFolder = useCallback(
     (folderId: string, navDirection: 'up' | 'down' | 'auto' = 'auto') => {
-      if (folderId !== currentFolderId) {
+      if (selectedTag) {
+        searchSavedScrollRef.current = null;
+        pendingRestoreScrollRef.current =
+          folderId === currentFolderId ? (folderScrollMapRef.current.get(currentFolderId) ?? 0) : 0;
+        setSelectedTag(null);
+      } else if (folderId !== currentFolderId) {
         const isGoingUp =
           navDirection === 'up' ||
           (navDirection === 'auto' &&
@@ -512,8 +577,32 @@ export default function App() {
         });
       }
     },
-    [activeShare, currentFolderId, index, searchQuery]
+    [activeShare, currentFolderId, index, searchQuery, selectedTag]
   );
+
+  const handleSelectTag = useCallback(
+    (tag: TagSummary) => {
+      if (!selectedTag && !searchQuery.trim()) {
+        folderScrollMapRef.current.set(
+          currentFolderId,
+          listScrollElRef.current?.scrollTop ?? 0
+        );
+      }
+      searchSavedScrollRef.current = null;
+      pendingRestoreScrollRef.current = 0;
+      setSearchQuery('');
+      setSelectedTag({key: tag.key, name: tag.name});
+      setIsMobileTreeOpen(false);
+    },
+    [currentFolderId, searchQuery, selectedTag]
+  );
+
+  const handleExitTagView = useCallback(() => {
+    if (!selectedTag) return;
+    searchSavedScrollRef.current = null;
+    pendingRestoreScrollRef.current = folderScrollMapRef.current.get(currentFolderId) ?? 0;
+    setSelectedTag(null);
+  }, [currentFolderId, selectedTag]);
 
   const handleToggleExpand = useCallback((folderId: string) => {
     setExpandedFolders((prev) => {
@@ -760,6 +849,88 @@ export default function App() {
     [applyNodeChanges, index, selectedIds]
   );
 
+  const handleRenameTag = useCallback(
+    async (oldKey: string, nextNames: string[]) => {
+      if (nextNames.length === 0) return;
+      const nowSec = Math.floor(Date.now() / 1000);
+      const upserts: BookmarkNode[] = [];
+
+      for (const n of nodes) {
+        if (!n.tags || n.tags.length === 0) continue;
+        if (!n.tags.some((t) => t.trim().toLowerCase() === oldKey)) continue;
+
+        const rebuilt: string[] = [];
+        const seen = new Set<string>();
+        for (const raw of n.tags) {
+          const clean = raw.trim();
+          if (!clean) continue;
+          const low = clean.toLowerCase();
+          if (low === oldKey) {
+            for (const replacement of nextNames) {
+              const repClean = replacement.trim();
+              const repLow = repClean.toLowerCase();
+              if (repClean && !seen.has(repLow)) {
+                seen.add(repLow);
+                rebuilt.push(repClean);
+              }
+            }
+          } else if (!seen.has(low)) {
+            seen.add(low);
+            rebuilt.push(clean);
+          }
+        }
+
+        upserts.push({
+          ...n,
+          tags: rebuilt.length > 0 ? rebuilt : undefined,
+          lastModified: nowSec,
+        });
+      }
+
+      if (upserts.length > 0) {
+        await applyNodeChanges(upserts);
+      }
+      if (selectedTag?.key === oldKey) {
+        const primary = nextNames[0].trim();
+        setSelectedTag({key: primary.toLowerCase(), name: primary});
+      }
+      showToast(formatT(lang, 'tagUpdatedToast', {n: upserts.length}));
+    },
+    [applyNodeChanges, lang, nodes, selectedTag, showToast]
+  );
+
+  const handleDeleteTag = useCallback(
+    async (tagKey: string) => {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const upserts: BookmarkNode[] = [];
+
+      for (const n of nodes) {
+        if (!n.tags || n.tags.length === 0) continue;
+        if (!n.tags.some((t) => t.trim().toLowerCase() === tagKey)) continue;
+
+        const nextTags = n.tags
+          .map((t) => t.trim())
+          .filter((t) => t.length > 0 && t.toLowerCase() !== tagKey);
+
+        upserts.push({
+          ...n,
+          tags: nextTags.length > 0 ? nextTags : undefined,
+          lastModified: nowSec,
+        });
+      }
+
+      if (upserts.length > 0) {
+        await applyNodeChanges(upserts);
+      }
+      if (selectedTag?.key === tagKey) {
+        pendingRestoreScrollRef.current = folderScrollMapRef.current.get(currentFolderId) ?? 0;
+        setSelectedTag(null);
+      }
+      showToast(formatT(lang, 'tagDeletedToast', {n: upserts.length}));
+    },
+    [applyNodeChanges, currentFolderId, lang, nodes, selectedTag, showToast]
+  );
+
   // Pointer Drag-and-Drop (Android Touch + Mouse) + Smooth Auto-Scroll
   const handlePointerDragStart = useCallback(
     (node: BookmarkNode, clientX: number, clientY: number) => {
@@ -972,6 +1143,8 @@ export default function App() {
           folderScrollMapRef.current.clear();
           searchSavedScrollRef.current = null;
           pendingRestoreScrollRef.current = 0;
+          setSelectedTag(null);
+          setEditingTag(null);
           setNodes(finalNodes);
           setCurrentFolderId(ROOT_ID);
           setAnchorId(null);
@@ -1102,6 +1275,8 @@ export default function App() {
     folderScrollMapRef.current.clear();
     searchSavedScrollRef.current = null;
     pendingRestoreScrollRef.current = 0;
+    setSelectedTag(null);
+    setEditingTag(null);
     setNodes([]);
     setCurrentFolderId(ROOT_ID);
     setAnchorId(null);
@@ -1115,6 +1290,7 @@ export default function App() {
 
   const canHandleSystemBack =
     !!confirmDeleteTarget ||
+    !!editingTag ||
     batchModalOpen ||
     settingsOpen ||
     iebModal.open ||
@@ -1127,11 +1303,16 @@ export default function App() {
     batchMode ||
     searchOpen ||
     searchQuery.trim() !== '' ||
+    !!selectedTag ||
     currentFolderId !== ROOT_ID;
 
   const handleSystemBack = useCallback(() => {
     if (confirmDeleteTarget) {
       setConfirmDeleteTarget(null);
+      return;
+    }
+    if (editingTag) {
+      setEditingTag(null);
       return;
     }
     if (batchModalOpen) {
@@ -1189,6 +1370,10 @@ export default function App() {
       setSearchOpen(false);
       return;
     }
+    if (selectedTag) {
+      handleExitTagView();
+      return;
+    }
     if (currentFolderId !== ROOT_ID) {
       handleSelectFolder(currentFolderParentId ?? ROOT_ID, 'up');
     }
@@ -1200,7 +1385,9 @@ export default function App() {
     confirmDeleteTarget,
     currentFolderId,
     currentFolderParentId,
+    editingTag,
     folderPickerState.open,
+    handleExitTagView,
     handleSearchQueryChange,
     handleSelectFolder,
     iebModal.open,
@@ -1208,6 +1395,7 @@ export default function App() {
     isMobileTreeOpen,
     searchOpen,
     searchQuery,
+    selectedTag,
     settingsOpen,
     topMenuOpen,
   ]);
@@ -1509,6 +1697,10 @@ export default function App() {
               ? lang === 'ru'
                 ? 'Везде'
                 : 'All'
+              : selectedTag
+              ? lang === 'ru'
+                ? 'Метка'
+                : 'Tag'
               : lang === 'ru'
               ? 'Папка'
               : 'Folder'}
@@ -1540,16 +1732,9 @@ export default function App() {
                 style={{backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)'}}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="truncate text-xs font-bold" style={{color: 'var(--accent)'}}>
                       {formatT(lang, 'sharePickFolderTitle')}
-                    </div>
-                    <div className="truncate text-[11px] font-semibold">{activeShare.title}</div>
-                    <div
-                      className="font-mono-tabular truncate text-[10px]"
-                      style={{color: 'var(--text-muted)'}}
-                    >
-                      {activeShare.url}
                     </div>
                   </div>
                   <button
@@ -1561,6 +1746,41 @@ export default function App() {
                     <X className="h-4 w-4" />
                   </button>
                 </div>
+                <div
+                  className="mt-1.5 rounded-xl border px-2.5 py-2"
+                  style={{
+                    backgroundColor: 'var(--bg-elevated)',
+                    borderColor:
+                      shareDuplicates.length > 0 ? 'rgba(239, 68, 68, 0.45)' : 'var(--border-subtle)',
+                  }}
+                >
+                  <div className="truncate text-[11px] font-semibold">
+                    {activeShare.title}
+                  </div>
+                  <div
+                    className="font-mono-tabular truncate text-[10px]"
+                    style={{color: 'var(--text-muted)'}}
+                  >
+                    {activeShare.url}
+                  </div>
+                  {shareDuplicates.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2 py-1 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <span className="block truncate text-[10px] font-bold">
+                          {shareDuplicates.length > 1
+                            ? formatT(lang, 'shareDuplicateCount', {n: shareDuplicates.length})
+                            : formatT(lang, 'shareDuplicateBadge')}
+                        </span>
+                        {shareDuplicateFolderText && (
+                          <span className="block truncate text-[9.5px] opacity-85">
+                            {shareDuplicateFolderText}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
             <div className="min-h-0 flex-1">
@@ -1568,15 +1788,19 @@ export default function App() {
                 index={index}
                 lang={lang}
                 currentFolderId={currentFolderId}
+                selectedTagKey={selectedTag?.key ?? null}
                 expandedFolders={expandedFolders}
                 dragHoverFolderId={dragState?.hoverFolderId ?? null}
                 onSelectFolder={handleSelectFolder}
+                onSelectTag={handleSelectTag}
+                onEditTag={setEditingTag}
                 onToggleExpand={handleToggleExpand}
                 onDropIntoFolder={(fid) => {
                   if (dragState) void moveNodesIntoFolder(dragState.draggedIds, fid);
                 }}
                 uiScale={settings.uiScale}
                 isDraggingItem={!!dragState?.active}
+                hideTagsTab={!!activeShare}
               />
             </div>
           </aside>
@@ -1643,10 +1867,13 @@ export default function App() {
             style={{backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)'}}
           >
             <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs">
-              {currentFolderParentId && (
+              {(selectedTag || currentFolderParentId) && (
                 <button
                   type="button"
-                  onClick={() => handleSelectFolder(currentFolderParentId, 'up')}
+                  onClick={() => {
+                    if (selectedTag) handleExitTagView();
+                    else if (currentFolderParentId) handleSelectFolder(currentFolderParentId, 'up');
+                  }}
                   className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
                   style={{color: 'var(--accent)'}}
                   aria-label="Back"
@@ -1662,28 +1889,60 @@ export default function App() {
                 }}
                 className="flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold"
                 style={{
-                  color: currentFolderId === ROOT_ID ? 'var(--accent)' : 'var(--text-main)',
+                  color: !selectedTag && currentFolderId === ROOT_ID ? 'var(--accent)' : 'var(--text-main)',
                 }}
               >
                 <Home className="h-3.5 w-3.5" />
                 <span>{formatT(lang, 'allBookmarks')}</span>
               </button>
 
-              {breadcrumbs.map((b, idx) => (
-                <React.Fragment key={b.id}>
+              {selectedTag ? (
+                <>
                   <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" />
-                  <button
-                    type="button"
-                    onClick={() => handleSelectFolder(b.id)}
-                    className="h-8 max-w-[140px] shrink-0 truncate rounded-lg px-1.5 font-medium"
-                    style={{
-                      color: idx === breadcrumbs.length - 1 ? 'var(--accent)' : 'var(--text-main)',
-                    }}
-                  >
-                    {b.title}
-                  </button>
-                </React.Fragment>
-              ))}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <span
+                      className="flex h-8 max-w-[180px] items-center gap-1.5 truncate rounded-lg px-2 font-semibold"
+                      style={{color: 'var(--accent)', backgroundColor: 'var(--accent-soft)'}}
+                    >
+                      <Tag className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{selectedTag.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const summary = index.tagSummaries.find((t) => t.key === selectedTag.key) ?? {
+                          key: selectedTag.key,
+                          name: selectedTag.name,
+                          count: displayedItems.length,
+                        };
+                        setEditingTag(summary);
+                      }}
+                      className="flex h-8 w-8 items-center justify-center rounded-lg"
+                      style={{color: 'var(--text-muted)'}}
+                      aria-label={formatT(lang, 'editTagTitle')}
+                      title={formatT(lang, 'editTagTitle')}
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                breadcrumbs.map((b, idx) => (
+                  <React.Fragment key={b.id}>
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0 opacity-50" />
+                    <button
+                      type="button"
+                      onClick={() => handleSelectFolder(b.id)}
+                      className="h-8 max-w-[140px] shrink-0 truncate rounded-lg px-1.5 font-medium"
+                      style={{
+                        color: idx === breadcrumbs.length - 1 ? 'var(--accent)' : 'var(--text-main)',
+                      }}
+                    >
+                      {b.title}
+                    </button>
+                  </React.Fragment>
+                ))
+              )}
             </div>
 
             {/* Tablet action buttons (Select multiple replaces Columns & Import/Export moved to top menu) */}
@@ -1814,8 +2073,12 @@ export default function App() {
               anchorId={anchorId}
               selectedIds={selectedIds}
               batchMode={batchMode}
-              isSearchActive={!!deferredSearch.trim()}
-              scrollRestoreKey={`${currentFolderId}:${deferredSearch.trim() ? 'search' : 'folder'}`}
+              isSearchActive={!!deferredSearch.trim() || !!selectedTag}
+              scrollRestoreKey={
+                selectedTag
+                  ? `tag:${selectedTag.key}`
+                  : `${currentFolderId}:${deferredSearch.trim() ? 'search' : 'folder'}`
+              }
               scrollRestoreTopRef={pendingRestoreScrollRef}
               scrollContainerRef={listScrollElRef}
               isDraggingItem={!!dragState?.active}
@@ -2061,13 +2324,34 @@ export default function App() {
             </div>
             {activeShare && (
               <div
-                className="shrink-0 border-b px-4 py-2"
-                style={{backgroundColor: 'var(--bg-elevated)', borderColor: 'var(--border-subtle)'}}
+                className="shrink-0 border-b px-4 py-2.5"
+                style={{
+                  backgroundColor: 'var(--bg-elevated)',
+                  borderColor:
+                    shareDuplicates.length > 0 ? 'rgba(239, 68, 68, 0.35)' : 'var(--border-subtle)',
+                }}
               >
                 <div className="truncate text-xs font-bold">{activeShare.title}</div>
                 <div className="font-mono-tabular truncate text-[10px]" style={{color: 'var(--text-muted)'}}>
                   {activeShare.url}
                 </div>
+                {shareDuplicates.length > 0 && (
+                  <div className="mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <div className="min-w-0 flex-1 leading-tight">
+                      <span className="block truncate text-[11px] font-bold">
+                        {shareDuplicates.length > 1
+                          ? formatT(lang, 'shareDuplicateCount', {n: shareDuplicates.length})
+                          : formatT(lang, 'shareDuplicateBadge')}
+                      </span>
+                      {shareDuplicateFolderText && (
+                        <span className="block truncate text-[10px] opacity-85">
+                          {shareDuplicateFolderText}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
             <div className="min-h-0 flex-1">
@@ -2075,12 +2359,16 @@ export default function App() {
                 index={index}
                 lang={lang}
                 currentFolderId={currentFolderId}
+                selectedTagKey={selectedTag?.key ?? null}
                 expandedFolders={expandedFolders}
                 dragHoverFolderId={dragState?.hoverFolderId ?? null}
                 onSelectFolder={handleSelectFolder}
+                onSelectTag={handleSelectTag}
+                onEditTag={setEditingTag}
                 onToggleExpand={handleToggleExpand}
                 uiScale={settings.uiScale}
                 isDraggingItem={false}
+                hideTagsTab={!!activeShare}
               />
             </div>
           </div>
@@ -2220,6 +2508,8 @@ export default function App() {
         anchorNode={addEditState.prefill ? null : (addEditState.overrideAnchor ?? anchorNode)}
         prefill={addEditState.prefill ?? null}
         defaultPosition={addEditState.defaultPosition ?? 'below-selected'}
+        nodes={nodes}
+        index={index}
         lang={lang}
         onClose={() =>
           setAddEditState((s) => ({
@@ -2278,6 +2568,15 @@ export default function App() {
         lang={lang}
         onClose={() => setBatchModalOpen(false)}
         onApplyTags={(addT, remT) => void handleBatchTagsUpdate(addT, remT)}
+      />
+
+      <TagEditModal
+        tag={editingTag}
+        existingTagKeys={existingTagKeys}
+        lang={lang}
+        onClose={() => setEditingTag(null)}
+        onRenameTag={(oldKey, nextNames) => void handleRenameTag(oldKey, nextNames)}
+        onDeleteTag={(tagKey) => void handleDeleteTag(tagKey)}
       />
 
       {/* Delete Confirm Modal (Single or Batch) */}

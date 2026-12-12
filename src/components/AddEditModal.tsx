@@ -1,5 +1,5 @@
-import React, {useEffect, useState} from 'react';
-import {Bookmark, Folder, Minus, X} from 'lucide-react';
+import React, {useDeferredValue, useEffect, useMemo, useState} from 'react';
+import {AlertCircle, Bookmark, Folder, Minus, X} from 'lucide-react';
 import type {
   BookmarkNode,
   BookmarkNodeType,
@@ -7,6 +7,11 @@ import type {
   Language,
 } from '../types/bookmarks';
 import {formatT} from '../utils/i18n';
+import {
+  findDuplicateBookmarksByUrl,
+  getFolderPathString,
+  type TreeIndex,
+} from '../utils/treeIndex';
 
 interface Props {
   isOpen: boolean;
@@ -16,6 +21,8 @@ interface Props {
   anchorNode?: BookmarkNode | null;
   prefill?: {title: string; url: string} | null;
   defaultPosition?: InsertionPosition;
+  nodes?: BookmarkNode[];
+  index?: TreeIndex;
   lang: Language;
   onClose: () => void;
   onSubmit: (payload: {
@@ -38,6 +45,8 @@ export const AddEditModal: React.FC<Props> = ({
   anchorNode,
   prefill = null,
   defaultPosition = 'below-selected',
+  nodes,
+  index,
   lang,
   onClose,
   onSubmit,
@@ -72,6 +81,29 @@ export const AddEditModal: React.FC<Props> = ({
       setPosition(prefill ? defaultPosition : anchorNode ? defaultPosition : 'folder-end');
     }
   }, [isOpen, mode, initialType, editingNode, anchorNode, prefill, defaultPosition]);
+
+  const deferredUrl = useDeferredValue(url);
+  const duplicateMatches = useMemo(() => {
+    if (!isOpen || type !== 'bookmark' || !nodes || nodes.length === 0) return [];
+    const excludeId = mode === 'edit' ? editingNode?.id : undefined;
+    return findDuplicateBookmarksByUrl(nodes, deferredUrl, excludeId);
+  }, [isOpen, type, nodes, deferredUrl, mode, editingNode?.id]);
+
+  const duplicateFolderSummary = useMemo(() => {
+    if (duplicateMatches.length === 0 || !index) return '';
+    const rootLabel = formatT(lang, 'allBookmarks');
+    const uniquePaths: string[] = [];
+    const seen = new Set<string>();
+    for (const m of duplicateMatches) {
+      const p = getFolderPathString(index, m.parentId, rootLabel);
+      if (!seen.has(p)) {
+        seen.add(p);
+        uniquePaths.push(p);
+        if (uniquePaths.length >= 2) break;
+      }
+    }
+    return formatT(lang, 'shareDuplicateInFolder', {folder: uniquePaths.join(', ')});
+  }, [duplicateMatches, index, lang]);
 
   if (!isOpen) return null;
 
@@ -266,10 +298,28 @@ export const AddEditModal: React.FC<Props> = ({
                     className="font-mono-tabular min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none"
                     style={{
                       backgroundColor: 'var(--bg-surface)',
-                      borderColor: 'var(--border-strong)',
+                      borderColor:
+                        duplicateMatches.length > 0 ? 'rgba(239, 68, 68, 0.7)' : 'var(--border-strong)',
                       color: 'var(--text-main)',
                     }}
                   />
+                  {duplicateMatches.length > 0 && (
+                    <div className="mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <div className="min-w-0 flex-1 leading-tight">
+                        <span className="block truncate text-[11px] font-bold">
+                          {duplicateMatches.length > 1
+                            ? formatT(lang, 'shareDuplicateCount', {n: duplicateMatches.length})
+                            : formatT(lang, 'shareDuplicateBadge')}
+                        </span>
+                        {duplicateFolderSummary && (
+                          <span className="block truncate text-[10px] opacity-85">
+                            {duplicateFolderSummary}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 

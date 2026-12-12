@@ -6,11 +6,18 @@ import {
   type SortField,
 } from '../types/bookmarks';
 
+export interface TagSummary {
+  key: string;
+  name: string;
+  count: number;
+}
+
 export interface TreeIndex {
   nodeMap: Map<string, BookmarkNode>;
   childrenMap: Map<string, string[]>;
   folderChildrenMap: Map<string, string[]>;
   subtreeBookmarkCount: Map<string, number>;
+  tagSummaries: TagSummary[];
   totalBookmarks: number;
   totalFolders: number;
   totalSeparators: number;
@@ -42,13 +49,47 @@ export function buildTreeIndex(nodes: BookmarkNode[]): TreeIndex {
   let totalBookmarks = 0;
   let totalFolders = 0;
   let totalSeparators = 0;
+  const tagMap = new Map<string, {count: number; variants: Map<string, number>}>();
 
   for (const n of nodes) {
     nodeMap.set(n.id, n);
     if (n.type === 'bookmark') totalBookmarks++;
     else if (n.type === 'folder') totalFolders++;
     else totalSeparators++;
+
+    if (n.tags && n.tags.length > 0) {
+      const seenKeysForNode = new Set<string>();
+      for (const rawTag of n.tags) {
+        const clean = rawTag.trim();
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (seenKeysForNode.has(key)) continue;
+        seenKeysForNode.add(key);
+
+        let entry = tagMap.get(key);
+        if (!entry) {
+          entry = {count: 0, variants: new Map()};
+          tagMap.set(key, entry);
+        }
+        entry.count++;
+        entry.variants.set(clean, (entry.variants.get(clean) ?? 0) + 1);
+      }
+    }
   }
+
+  const tagSummaries: TagSummary[] = [];
+  tagMap.forEach((entry, key) => {
+    let bestName = key;
+    let bestHits = -1;
+    entry.variants.forEach((hits, variant) => {
+      if (hits > bestHits) {
+        bestHits = hits;
+        bestName = variant;
+      }
+    });
+    tagSummaries.push({key, name: bestName, count: entry.count});
+  });
+  tagSummaries.sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
 
   for (const n of nodes) {
     const pid = n.parentId && nodeMap.has(n.parentId) ? n.parentId : ROOT_ID;
@@ -115,6 +156,7 @@ export function buildTreeIndex(nodes: BookmarkNode[]): TreeIndex {
     childrenMap,
     folderChildrenMap,
     subtreeBookmarkCount,
+    tagSummaries,
     totalBookmarks,
     totalFolders,
     totalSeparators,
@@ -451,3 +493,44 @@ export function searchNodes(
   }
   return matches;
 }
+
+export function normalizeUrlForDuplicateCheck(rawUrl?: string): string {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    const protocol = parsed.protocol.toLowerCase();
+    if (protocol === 'http:' || protocol === 'https:') {
+      const host = parsed.hostname.toLowerCase();
+      const isDefaultPort =
+        (protocol === 'http:' && parsed.port === '80') ||
+        (protocol === 'https:' && parsed.port === '443');
+      const port = parsed.port && !isDefaultPort ? `:${parsed.port}` : '';
+      const path = parsed.pathname.replace(/\/+$/, '');
+      return `${protocol}//${host}${port}${path}${parsed.search}${parsed.hash}`;
+    }
+    return trimmed;
+  } catch {
+    return trimmed.replace(/\/+$/, '');
+  }
+}
+
+export function findDuplicateBookmarksByUrl(
+  nodes: BookmarkNode[],
+  rawUrl?: string,
+  excludeNodeId?: string
+): BookmarkNode[] {
+  const target = normalizeUrlForDuplicateCheck(rawUrl);
+  if (!target || target === 'http:' || target === 'https:') return [];
+
+  const matches: BookmarkNode[] = [];
+  for (const node of nodes) {
+    if (node.type !== 'bookmark' || !node.url) continue;
+    if (excludeNodeId && node.id === excludeNodeId) continue;
+    if (normalizeUrlForDuplicateCheck(node.url) === target) {
+      matches.push(node);
+    }
+  }
+  return matches;
+}
+

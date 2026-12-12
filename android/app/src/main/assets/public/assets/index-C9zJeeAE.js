@@ -12142,6 +12142,34 @@ var ChevronRight = createLucideIcon("chevron-right", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var CircleAlert = createLucideIcon("circle-alert", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["line", {
+		x1: "12",
+		x2: "12",
+		y1: "8",
+		y2: "12",
+		key: "1pkeuh"
+	}],
+	["line", {
+		x1: "12",
+		x2: "12.01",
+		y1: "16",
+		y2: "16",
+		key: "4dfq90"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var CircleCheck = createLucideIcon("circle-check", [["circle", {
 	cx: "12",
 	cy: "12",
@@ -13032,7 +13060,22 @@ var translations = {
 		dropIntoFolder: "В папку «{title}»",
 		sharePickFolderTitle: "Куда сохранить закладку",
 		sharePickFolderHint: "Нажмите на нужную папку или «Все закладки»",
-		bookmarkSaved: "Закладка сохранена"
+		shareDuplicateBadge: "Такая ссылка уже есть в базе",
+		shareDuplicateCount: "Уже есть в базе (совпадений: {n})",
+		shareDuplicateInFolder: "В папке: {folder}",
+		bookmarkSaved: "Закладка сохранена",
+		tagsTab: "Метки",
+		tagsSearchPlaceholder: "Поиск по меткам...",
+		noTagsYet: "Меток пока нет",
+		noTagsFound: "Метки не найдены",
+		editTagTitle: "Редактировать метку",
+		tagNameLabel: "Название метки",
+		tagAffectedBookmarks: "Будет обновлено закладок: {n}",
+		tagMergeHint: "Метка «{name}» уже существует — закладки будут объединены.",
+		deleteTagBtn: "Удалить метку у всех закладок",
+		deleteTagConfirm: "Убрать метку «{name}» из {n} закладок?",
+		tagUpdatedToast: "Метка обновлена ({n})",
+		tagDeletedToast: "Метка удалена ({n})"
 	},
 	en: {
 		appTitle: "LinkLoom",
@@ -13180,7 +13223,22 @@ var translations = {
 		dropIntoFolder: "Into \"{title}\"",
 		sharePickFolderTitle: "Save shared bookmark to...",
 		sharePickFolderHint: "Tap a destination folder or \"All Bookmarks\"",
-		bookmarkSaved: "Bookmark saved"
+		shareDuplicateBadge: "Already saved in vault",
+		shareDuplicateCount: "Already in vault ({n} matches)",
+		shareDuplicateInFolder: "In folder: {folder}",
+		bookmarkSaved: "Bookmark saved",
+		tagsTab: "Tags",
+		tagsSearchPlaceholder: "Filter tags...",
+		noTagsYet: "No tags yet",
+		noTagsFound: "No matching tags",
+		editTagTitle: "Edit Tag",
+		tagNameLabel: "Tag name",
+		tagAffectedBookmarks: "Bookmarks to update: {n}",
+		tagMergeHint: "Tag \"{name}\" already exists — bookmarks will be merged.",
+		deleteTagBtn: "Remove tag from all bookmarks",
+		deleteTagConfirm: "Remove tag \"{name}\" from {n} bookmarks?",
+		tagUpdatedToast: "Tag updated ({n})",
+		tagDeletedToast: "Tag removed ({n})"
 	}
 };
 function detectDefaultLanguage() {
@@ -13195,432 +13253,6 @@ function formatT(lang, key, vars) {
 	if (vars) for (const [k, v] of Object.entries(vars)) text = text.replace(`{${k}}`, String(v));
 	return text;
 }
-// node_modules/react/cjs/react-jsx-runtime.production.js
-/**
-* @license React
-* react-jsx-runtime.production.js
-*
-* Copyright (c) Meta Platforms, Inc. and affiliates.
-*
-* This source code is licensed under the MIT license found in the
-* LICENSE file in the root directory of this source tree.
-*/
-var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
-	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
-	var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
-	function jsxProd(type, config, maybeKey) {
-		var key = null;
-		void 0 !== maybeKey && (key = "" + maybeKey);
-		void 0 !== config.key && (key = "" + config.key);
-		if ("key" in config) {
-			maybeKey = {};
-			for (var propName in config) "key" !== propName && (maybeKey[propName] = config[propName]);
-		} else maybeKey = config;
-		config = maybeKey.ref;
-		return {
-			$$typeof: REACT_ELEMENT_TYPE,
-			type,
-			key,
-			ref: void 0 !== config ? config : null,
-			props: maybeKey
-		};
-	}
-	exports.Fragment = REACT_FRAGMENT_TYPE;
-	exports.jsx = jsxProd;
-	exports.jsxs = jsxProd;
-}));
-// src/components/AddEditModal.tsx
-var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
-	module.exports = require_react_jsx_runtime_production();
-})))();
-var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefill = null, defaultPosition = "below-selected", lang, onClose, onSubmit }) => {
-	const [type, setType] = (0, import_react.useState)(initialType);
-	const [title, setTitle] = (0, import_react.useState)("");
-	const [url, setUrl] = (0, import_react.useState)("https://");
-	const [tagsText, setTagsText] = (0, import_react.useState)("");
-	const [keyword, setKeyword] = (0, import_react.useState)("");
-	const [description, setDescription] = (0, import_react.useState)("");
-	const [iconUri, setIconUri] = (0, import_react.useState)("");
-	const [position, setPosition] = (0, import_react.useState)(defaultPosition);
-	(0, import_react.useEffect)(() => {
-		if (!isOpen) return;
-		if (mode === "edit" && editingNode) {
-			setType(editingNode.type);
-			setTitle(editingNode.title || "");
-			setUrl(editingNode.url || "");
-			setTagsText((editingNode.tags || []).join(", "));
-			setKeyword(editingNode.keyword || "");
-			setDescription(editingNode.description || "");
-			setIconUri(editingNode.iconUri || "");
-		} else {
-			setType(initialType);
-			setTitle(prefill?.title || "");
-			setUrl(prefill?.url || "https://");
-			setTagsText("");
-			setKeyword("");
-			setDescription("");
-			setIconUri("");
-			setPosition(prefill ? defaultPosition : anchorNode ? defaultPosition : "folder-end");
-		}
-	}, [
-		isOpen,
-		mode,
-		initialType,
-		editingNode,
-		anchorNode,
-		prefill,
-		defaultPosition
-	]);
-	if (!isOpen) return null;
-	const handleSubmit = (e) => {
-		e.preventDefault();
-		const tags = tagsText.split(",").map((s) => s.trim()).filter(Boolean);
-		onSubmit({
-			type,
-			title: type === "separator" ? "───" : title.trim() || url.trim(),
-			url: url.trim(),
-			tags,
-			keyword: keyword.trim(),
-			description: description.trim(),
-			iconUri: iconUri.trim(),
-			position
-		});
-	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
-		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-			onSubmit: handleSubmit,
-			onClick: (e) => e.stopPropagation(),
-			className: "flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
-			style: {
-				backgroundColor: "var(--bg-elevated)",
-				borderColor: "var(--border-strong)",
-				color: "var(--text-main)"
-			},
-			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center justify-between gap-2 border-b px-4 py-3",
-					style: { borderColor: "var(--border-subtle)" },
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-						className: "text-base font-bold",
-						children: mode === "edit" ? formatT(lang, "edit") : formatT(lang, "addItem")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						onClick: onClose,
-						className: "flex h-11 w-11 items-center justify-center rounded-xl",
-						style: { color: "var(--text-muted)" },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
-					})]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex-1 space-y-3 overflow-y-auto p-4 text-sm",
-					children: [
-						mode === "add" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "grid grid-cols-3 gap-2",
-							children: [
-								{
-									id: "bookmark",
-									icon: Bookmark,
-									label: formatT(lang, "bookmark")
-								},
-								{
-									id: "folder",
-									icon: Folder,
-									label: formatT(lang, "folder")
-								},
-								{
-									id: "separator",
-									icon: Minus,
-									label: formatT(lang, "separator")
-								}
-							].map((opt) => {
-								const active = type === opt.id;
-								const Icon = opt.icon;
-								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: () => setType(opt.id),
-									className: "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition-colors",
-									style: {
-										backgroundColor: active ? "var(--accent-soft)" : "var(--bg-surface)",
-										borderColor: active ? "var(--accent)" : "var(--border-subtle)",
-										color: active ? "var(--accent)" : "var(--text-main)"
-									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: opt.label })]
-								}, opt.id);
-							})
-						}),
-						mode === "add" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "rounded-xl border p-3",
-							style: {
-								backgroundColor: "var(--bg-surface)",
-								borderColor: "var(--border-subtle)"
-							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "mb-1.5 text-xs font-semibold",
-								style: { color: "var(--text-muted)" },
-								children: formatT(lang, "insertPositionLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "grid grid-cols-1 gap-1.5 sm:grid-cols-2",
-								children: [
-									anchorNode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										onClick: () => setPosition("below-selected"),
-										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
-										style: {
-											backgroundColor: position === "below-selected" ? "var(--accent-soft)" : "var(--bg-elevated)",
-											borderColor: position === "below-selected" ? "var(--accent)" : "var(--border-subtle)"
-										},
-										children: [formatT(lang, "posBelowSelected"), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "truncate text-[10px]",
-											style: { color: "var(--text-muted)" },
-											children: [
-												"«",
-												anchorNode.title || anchorNode.url || "───",
-												"»"
-											]
-										})]
-									}),
-									anchorNode?.type === "folder" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										onClick: () => setPosition("inside-selected-folder"),
-										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
-										style: {
-											backgroundColor: position === "inside-selected-folder" ? "var(--accent-soft)" : "var(--bg-elevated)",
-											borderColor: position === "inside-selected-folder" ? "var(--accent)" : "var(--border-subtle)"
-										},
-										children: formatT(lang, "posInsideSelected")
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										onClick: () => setPosition("folder-start"),
-										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
-										style: {
-											backgroundColor: position === "folder-start" ? "var(--accent-soft)" : "var(--bg-elevated)",
-											borderColor: position === "folder-start" ? "var(--accent)" : "var(--border-subtle)"
-										},
-										children: formatT(lang, "posFolderStart")
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										onClick: () => setPosition("folder-end"),
-										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
-										style: {
-											backgroundColor: position === "folder-end" ? "var(--accent-soft)" : "var(--bg-elevated)",
-											borderColor: position === "folder-end" ? "var(--accent)" : "var(--border-subtle)"
-										},
-										children: formatT(lang, "posFolderEnd")
-									})
-								]
-							})]
-						}),
-						type !== "separator" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-								className: "mb-1 block text-xs font-semibold",
-								style: { color: "var(--text-muted)" },
-								children: formatT(lang, "titleLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								type: "text",
-								required: type === "folder",
-								value: title,
-								onChange: (e) => setTitle(e.target.value),
-								className: "min-h-[44px] w-full rounded-xl border px-3 text-sm outline-none",
-								style: {
-									backgroundColor: "var(--bg-surface)",
-									borderColor: "var(--border-strong)",
-									color: "var(--text-main)"
-								}
-							})] }),
-							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-								className: "mb-1 block text-xs font-semibold",
-								style: { color: "var(--text-muted)" },
-								children: formatT(lang, "urlLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								type: "text",
-								required: true,
-								value: url,
-								onChange: (e) => setUrl(e.target.value),
-								className: "font-mono-tabular min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none",
-								style: {
-									backgroundColor: "var(--bg-surface)",
-									borderColor: "var(--border-strong)",
-									color: "var(--text-main)"
-								}
-							})] }),
-							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "grid grid-cols-1 gap-3 sm:grid-cols-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "mb-1 block text-xs font-semibold",
-									style: { color: "var(--text-muted)" },
-									children: formatT(lang, "tagsLabel")
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: tagsText,
-									onChange: (e) => setTagsText(e.target.value),
-									className: "min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none",
-									style: {
-										backgroundColor: "var(--bg-surface)",
-										borderColor: "var(--border-subtle)",
-										color: "var(--text-main)"
-									}
-								})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-									className: "mb-1 block text-xs font-semibold",
-									style: { color: "var(--text-muted)" },
-									children: formatT(lang, "keywordLabel")
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-									type: "text",
-									value: keyword,
-									onChange: (e) => setKeyword(e.target.value),
-									className: "font-mono-tabular min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none",
-									style: {
-										backgroundColor: "var(--bg-surface)",
-										borderColor: "var(--border-subtle)",
-										color: "var(--text-main)"
-									}
-								})] })]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-								className: "mb-1 block text-xs font-semibold",
-								style: { color: "var(--text-muted)" },
-								children: formatT(lang, "descriptionLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
-								rows: 2,
-								value: description,
-								onChange: (e) => setDescription(e.target.value),
-								className: "w-full rounded-xl border p-3 text-xs outline-none",
-								style: {
-									backgroundColor: "var(--bg-surface)",
-									borderColor: "var(--border-subtle)",
-									color: "var(--text-main)"
-								}
-							})] }),
-							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-								className: "mb-1 block text-xs font-semibold",
-								style: { color: "var(--text-muted)" },
-								children: formatT(lang, "iconUriLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								type: "text",
-								value: iconUri,
-								onChange: (e) => setIconUri(e.target.value),
-								className: "font-mono-tabular min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none",
-								style: {
-									backgroundColor: "var(--bg-surface)",
-									borderColor: "var(--border-subtle)",
-									color: "var(--text-main)"
-								}
-							})] })
-						] })
-					]
-				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex gap-2 border-t p-3 pb-safe",
-					style: {
-						borderColor: "var(--border-subtle)",
-						backgroundColor: "var(--bg-surface)"
-					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						onClick: onClose,
-						className: "min-h-[46px] flex-1 rounded-xl border text-sm font-semibold",
-						style: {
-							borderColor: "var(--border-strong)",
-							backgroundColor: "var(--bg-elevated)"
-						},
-						children: formatT(lang, "cancel")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "submit",
-						className: "min-h-[46px] flex-1 rounded-xl text-sm font-semibold",
-						style: {
-							backgroundColor: "var(--accent)",
-							color: "var(--accent-fg)"
-						},
-						children: formatT(lang, "save")
-					})]
-				})
-			]
-		})
-	});
-};
-// src/components/BatchEditModal.tsx
-var BatchEditModal = ({ isOpen, selectedCount, lang, onClose, onApplyTags }) => {
-	const [addText, setAddText] = (0, import_react.useState)("");
-	const [removeText, setRemoveText] = (0, import_react.useState)("");
-	if (!isOpen) return null;
-	const parseList = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
-		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			onClick: (e) => e.stopPropagation(),
-			className: "w-full max-w-md rounded-t-3xl border p-4 pb-safe shadow-2xl sm:rounded-2xl",
-			style: {
-				backgroundColor: "var(--bg-elevated)",
-				borderColor: "var(--border-strong)",
-				color: "var(--text-main)"
-			},
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "mb-3 flex items-center justify-between",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-					className: "text-base font-bold",
-					children: formatT(lang, "batchEditTitle", { n: selectedCount })
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					type: "button",
-					onClick: onClose,
-					className: "flex h-10 w-10 items-center justify-center rounded-xl",
-					style: { color: "var(--text-muted)" },
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
-				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "space-y-3 text-xs",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-						className: "mb-1 block font-semibold",
-						style: { color: "var(--text-muted)" },
-						children: formatT(lang, "addTagsPlaceholder")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-						type: "text",
-						value: addText,
-						onChange: (e) => setAddText(e.target.value),
-						className: "min-h-[44px] w-full rounded-xl border px-3 outline-none",
-						style: {
-							backgroundColor: "var(--bg-surface)",
-							borderColor: "var(--border-subtle)"
-						}
-					})] }),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-						className: "mb-1 block font-semibold",
-						style: { color: "var(--text-muted)" },
-						children: formatT(lang, "removeTagsPlaceholder")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-						type: "text",
-						value: removeText,
-						onChange: (e) => setRemoveText(e.target.value),
-						className: "min-h-[44px] w-full rounded-xl border px-3 outline-none",
-						style: {
-							backgroundColor: "var(--bg-surface)",
-							borderColor: "var(--border-subtle)"
-						}
-					})] }),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => {
-							onApplyTags(parseList(addText), parseList(removeText));
-							setAddText("");
-							setRemoveText("");
-							onClose();
-						},
-						className: "flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold",
-						style: {
-							backgroundColor: "var(--accent)",
-							color: "var(--accent-fg)"
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "applyTags") })]
-					})
-				]
-			})]
-		})
-	});
-};
 // src/types/bookmarks.ts
 var ROOT_ID = "__root__";
 var DEFAULT_COLUMN_WIDTHS = {
@@ -13666,190 +13298,6 @@ var DEFAULT_EXPORT_OPTIONS = {
 		includeRootWrapper: true
 	}
 };
-// src/utils/browserLaunch.ts
-var LinkLoomFiles = registerPlugin("LinkLoomFiles");
-var ALLOWED_COLUMNS = /* @__PURE__ */ new Set([
-	"title",
-	"url",
-	"addDate",
-	"lastModified",
-	"tags",
-	"keyword",
-	"charset",
-	"folder"
-]);
-var ALLOWED_SORT_FIELDS = /* @__PURE__ */ new Set([
-	"order",
-	"title",
-	"url",
-	"addDate",
-	"lastModified",
-	"tags",
-	"keyword",
-	"charset"
-]);
-function isSafeHttpUrl(url) {
-	if (!url) return false;
-	try {
-		const parsed = new URL(url.trim());
-		return parsed.protocol === "http:" || parsed.protocol === "https:";
-	} catch {
-		return false;
-	}
-}
-function isSafeIconDataUri(uri) {
-	if (!uri || typeof uri !== "string") return false;
-	const trimmed = uri.trim();
-	if (trimmed.length === 0 || trimmed.length > 262144) return false;
-	const match = /^data:image\/(png|jpeg|jpg|gif|webp|x-icon|vnd\.microsoft\.icon|bmp|avif|svg\+xml)(;[a-z0-9=+-]+)*(;base64)?,/i.exec(trimmed);
-	if (!match) return false;
-	if (match[1].toLowerCase() === "svg+xml") {
-		const rawPayload = trimmed.slice(match[0].length);
-		let decoded = "";
-		try {
-			decoded = match[3] ? atob(rawPayload) : decodeURIComponent(rawPayload);
-		} catch {
-			return false;
-		}
-		const lower = decoded.toLowerCase();
-		if (lower.includes("<script") || lower.includes("foreignobject") || /\son[a-z]+\s*=/.test(lower) || /https?:\/\//i.test(lower)) return false;
-	}
-	return true;
-}
-function sanitizeSettings(raw) {
-	if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
-	const obj = raw;
-	const out = {};
-	if (obj.theme === "light" || obj.theme === "dark") out.theme = obj.theme;
-	if (obj.language === "ru" || obj.language === "en") out.language = obj.language;
-	if (typeof obj.uiScale === "number" && Number.isFinite(obj.uiScale)) out.uiScale = Math.max(.8, Math.min(1.4, obj.uiScale));
-	if (typeof obj.treeWidth === "number" && Number.isFinite(obj.treeWidth)) out.treeWidth = Math.round(Math.max(180, Math.min(440, obj.treeWidth)));
-	if (Array.isArray(obj.visibleColumns)) {
-		const filtered = obj.visibleColumns.filter((c) => typeof c === "string" && ALLOWED_COLUMNS.has(c));
-		out.visibleColumns = filtered.length > 0 ? filtered : [...DEFAULT_VISIBLE_COLUMNS];
-	}
-	if (obj.columnWidths && typeof obj.columnWidths === "object" && !Array.isArray(obj.columnWidths)) {
-		const widths = { ...DEFAULT_COLUMN_WIDTHS };
-		const cw = obj.columnWidths;
-		ALLOWED_COLUMNS.forEach((col) => {
-			const val = cw[col];
-			if (typeof val === "number" && Number.isFinite(val)) widths[col] = Math.round(Math.max(85, Math.min(620, val)));
-		});
-		out.columnWidths = widths;
-	}
-	if (typeof obj.sortField === "string" && ALLOWED_SORT_FIELDS.has(obj.sortField)) out.sortField = obj.sortField;
-	if (obj.sortDirection === "asc" || obj.sortDirection === "desc") out.sortDirection = obj.sortDirection;
-	return out;
-}
-function extractDomain(url) {
-	if (!url) return "";
-	if (url.startsWith("place:")) return "place: (Firefox Smart Query)";
-	if (url.startsWith("file:")) return url;
-	if (url.trim().toLowerCase().startsWith("javascript:")) return "javascript: (Bookmarklet)";
-	try {
-		return new URL(url).hostname.replace(/^www\./, "") || url;
-	} catch {
-		return url;
-	}
-}
-function formatTimestamp(unixSec, lang, full = false) {
-	if (!unixSec || unixSec <= 0) return "—";
-	try {
-		const d = /* @__PURE__ */ new Date(unixSec * 1e3);
-		if (Number.isNaN(d.getTime())) return "—";
-		const locale = lang === "ru" ? "ru-RU" : "en-US";
-		if (full) return d.toLocaleString(locale, {
-			year: "numeric",
-			month: "short",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-			second: "2-digit"
-		});
-		return d.toLocaleDateString(locale, {
-			year: "2-digit",
-			month: "2-digit",
-			day: "2-digit"
-		});
-	} catch {
-		return "—";
-	}
-}
-function formatBytes(bytes) {
-	if (bytes < 1024) return `${bytes} B`;
-	if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
-	return `${(bytes / 1048576).toFixed(2)} MB`;
-}
-async function triggerFileDownload(content, filename, mimeType) {
-	if (Capacitor.isNativePlatform()) {
-		const res = await LinkLoomFiles.saveFile({
-			content,
-			filename,
-			mimeType
-		});
-		if (res.canceled || !res.saved) return { status: "canceled" };
-		return {
-			status: "saved",
-			fileName: res.fileName || filename
-		};
-	}
-	const baseMime = mimeType.split(";")[0].trim() || "application/octet-stream";
-	const extMatch = /\.[^.]+$/i.exec(filename);
-	const ext = extMatch ? extMatch[0].toLowerCase() : "";
-	const win = typeof window !== "undefined" ? window : null;
-	if (win?.showSaveFilePicker) try {
-		const handle = await win.showSaveFilePicker({
-			suggestedName: filename,
-			types: ext ? [{
-				description: ext.toUpperCase().slice(1),
-				accept: { [baseMime]: [ext] }
-			}] : void 0
-		});
-		const writable = await handle.createWritable();
-		await writable.write(new Blob([content], { type: mimeType }));
-		await writable.close();
-		return {
-			status: "saved",
-			fileName: handle.name || filename
-		};
-	} catch (err) {
-		if (err instanceof DOMException && err.name === "AbortError") return { status: "canceled" };
-	}
-	const blob = new Blob([content], { type: mimeType });
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = filename;
-	a.rel = "noopener";
-	document.body.appendChild(a);
-	a.click();
-	document.body.removeChild(a);
-	setTimeout(() => URL.revokeObjectURL(url), 4e3);
-	return {
-		status: "saved",
-		fileName: filename
-	};
-}
-function parseSharedBookmarkPayload(raw) {
-	const rawUrl = (raw.url || "").trim();
-	const rawText = (raw.text || "").trim();
-	const rawTitle = (raw.title || "").trim();
-	const urlRegex = /https?:\/\/[^\s<>"']+/i;
-	let candidateUrl = "";
-	if (rawUrl && isSafeHttpUrl(rawUrl)) candidateUrl = rawUrl;
-	else {
-		const match = urlRegex.exec(rawText) || urlRegex.exec(rawTitle);
-		if (match) candidateUrl = match[0].replace(/[),.;!?]+$/, "");
-	}
-	if (!candidateUrl || !isSafeHttpUrl(candidateUrl)) return null;
-	let title = rawTitle;
-	if (!title && rawText) title = rawText.replace(candidateUrl, "").replace(/^\s*[-—:|•\n]+|\s*[-—:|•\n]+$/g, "").trim();
-	if (!title) title = extractDomain(candidateUrl) || candidateUrl;
-	return {
-		url: candidateUrl,
-		title
-	};
-}
 // src/utils/treeIndex.ts
 function createNodeId() {
 	return `bm_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 9)}`;
@@ -13862,12 +13310,50 @@ function buildTreeIndex(nodes) {
 	let totalBookmarks = 0;
 	let totalFolders = 0;
 	let totalSeparators = 0;
+	const tagMap = /* @__PURE__ */ new Map();
 	for (const n of nodes) {
 		nodeMap.set(n.id, n);
 		if (n.type === "bookmark") totalBookmarks++;
 		else if (n.type === "folder") totalFolders++;
 		else totalSeparators++;
+		if (n.tags && n.tags.length > 0) {
+			const seenKeysForNode = /* @__PURE__ */ new Set();
+			for (const rawTag of n.tags) {
+				const clean = rawTag.trim();
+				if (!clean) continue;
+				const key = clean.toLowerCase();
+				if (seenKeysForNode.has(key)) continue;
+				seenKeysForNode.add(key);
+				let entry = tagMap.get(key);
+				if (!entry) {
+					entry = {
+						count: 0,
+						variants: /* @__PURE__ */ new Map()
+					};
+					tagMap.set(key, entry);
+				}
+				entry.count++;
+				entry.variants.set(clean, (entry.variants.get(clean) ?? 0) + 1);
+			}
+		}
 	}
+	const tagSummaries = [];
+	tagMap.forEach((entry, key) => {
+		let bestName = key;
+		let bestHits = -1;
+		entry.variants.forEach((hits, variant) => {
+			if (hits > bestHits) {
+				bestHits = hits;
+				bestName = variant;
+			}
+		});
+		tagSummaries.push({
+			key,
+			name: bestName,
+			count: entry.count
+		});
+	});
+	tagSummaries.sort((a, b) => a.name.localeCompare(b.name, void 0, { sensitivity: "base" }));
 	for (const n of nodes) {
 		const pid = n.parentId && nodeMap.has(n.parentId) ? n.parentId : ROOT_ID;
 		let list = childrenMap.get(pid);
@@ -13931,6 +13417,7 @@ function buildTreeIndex(nodes) {
 		childrenMap,
 		folderChildrenMap,
 		subtreeBookmarkCount,
+		tagSummaries,
 		totalBookmarks,
 		totalFolders,
 		totalSeparators
@@ -14167,6 +13654,691 @@ function searchNodes(allNodes, index, query, scopeFolderId) {
 		if (ok) matches.push(node);
 	}
 	return matches;
+}
+function normalizeUrlForDuplicateCheck(rawUrl) {
+	const trimmed = (rawUrl || "").trim();
+	if (!trimmed) return "";
+	try {
+		const parsed = new URL(trimmed);
+		const protocol = parsed.protocol.toLowerCase();
+		if (protocol === "http:" || protocol === "https:") {
+			const host = parsed.hostname.toLowerCase();
+			const isDefaultPort = protocol === "http:" && parsed.port === "80" || protocol === "https:" && parsed.port === "443";
+			return `${protocol}//${host}${parsed.port && !isDefaultPort ? `:${parsed.port}` : ""}${parsed.pathname.replace(/\/+$/, "")}${parsed.search}${parsed.hash}`;
+		}
+		return trimmed;
+	} catch {
+		return trimmed.replace(/\/+$/, "");
+	}
+}
+function findDuplicateBookmarksByUrl(nodes, rawUrl, excludeNodeId) {
+	const target = normalizeUrlForDuplicateCheck(rawUrl);
+	if (!target || target === "http:" || target === "https:") return [];
+	const matches = [];
+	for (const node of nodes) {
+		if (node.type !== "bookmark" || !node.url) continue;
+		if (excludeNodeId && node.id === excludeNodeId) continue;
+		if (normalizeUrlForDuplicateCheck(node.url) === target) matches.push(node);
+	}
+	return matches;
+}
+// node_modules/react/cjs/react-jsx-runtime.production.js
+/**
+* @license React
+* react-jsx-runtime.production.js
+*
+* Copyright (c) Meta Platforms, Inc. and affiliates.
+*
+* This source code is licensed under the MIT license found in the
+* LICENSE file in the root directory of this source tree.
+*/
+var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
+	var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
+	function jsxProd(type, config, maybeKey) {
+		var key = null;
+		void 0 !== maybeKey && (key = "" + maybeKey);
+		void 0 !== config.key && (key = "" + config.key);
+		if ("key" in config) {
+			maybeKey = {};
+			for (var propName in config) "key" !== propName && (maybeKey[propName] = config[propName]);
+		} else maybeKey = config;
+		config = maybeKey.ref;
+		return {
+			$$typeof: REACT_ELEMENT_TYPE,
+			type,
+			key,
+			ref: void 0 !== config ? config : null,
+			props: maybeKey
+		};
+	}
+	exports.Fragment = REACT_FRAGMENT_TYPE;
+	exports.jsx = jsxProd;
+	exports.jsxs = jsxProd;
+}));
+// src/components/AddEditModal.tsx
+var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = require_react_jsx_runtime_production();
+})))();
+var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefill = null, defaultPosition = "below-selected", nodes, index, lang, onClose, onSubmit }) => {
+	const [type, setType] = (0, import_react.useState)(initialType);
+	const [title, setTitle] = (0, import_react.useState)("");
+	const [url, setUrl] = (0, import_react.useState)("https://");
+	const [tagsText, setTagsText] = (0, import_react.useState)("");
+	const [keyword, setKeyword] = (0, import_react.useState)("");
+	const [description, setDescription] = (0, import_react.useState)("");
+	const [iconUri, setIconUri] = (0, import_react.useState)("");
+	const [position, setPosition] = (0, import_react.useState)(defaultPosition);
+	(0, import_react.useEffect)(() => {
+		if (!isOpen) return;
+		if (mode === "edit" && editingNode) {
+			setType(editingNode.type);
+			setTitle(editingNode.title || "");
+			setUrl(editingNode.url || "");
+			setTagsText((editingNode.tags || []).join(", "));
+			setKeyword(editingNode.keyword || "");
+			setDescription(editingNode.description || "");
+			setIconUri(editingNode.iconUri || "");
+		} else {
+			setType(initialType);
+			setTitle(prefill?.title || "");
+			setUrl(prefill?.url || "https://");
+			setTagsText("");
+			setKeyword("");
+			setDescription("");
+			setIconUri("");
+			setPosition(prefill ? defaultPosition : anchorNode ? defaultPosition : "folder-end");
+		}
+	}, [
+		isOpen,
+		mode,
+		initialType,
+		editingNode,
+		anchorNode,
+		prefill,
+		defaultPosition
+	]);
+	const deferredUrl = (0, import_react.useDeferredValue)(url);
+	const duplicateMatches = (0, import_react.useMemo)(() => {
+		if (!isOpen || type !== "bookmark" || !nodes || nodes.length === 0) return [];
+		const excludeId = mode === "edit" ? editingNode?.id : void 0;
+		return findDuplicateBookmarksByUrl(nodes, deferredUrl, excludeId);
+	}, [
+		isOpen,
+		type,
+		nodes,
+		deferredUrl,
+		mode,
+		editingNode?.id
+	]);
+	const duplicateFolderSummary = (0, import_react.useMemo)(() => {
+		if (duplicateMatches.length === 0 || !index) return "";
+		const rootLabel = formatT(lang, "allBookmarks");
+		const uniquePaths = [];
+		const seen = /* @__PURE__ */ new Set();
+		for (const m of duplicateMatches) {
+			const p = getFolderPathString(index, m.parentId, rootLabel);
+			if (!seen.has(p)) {
+				seen.add(p);
+				uniquePaths.push(p);
+				if (uniquePaths.length >= 2) break;
+			}
+		}
+		return formatT(lang, "shareDuplicateInFolder", { folder: uniquePaths.join(", ") });
+	}, [
+		duplicateMatches,
+		index,
+		lang
+	]);
+	if (!isOpen) return null;
+	const handleSubmit = (e) => {
+		e.preventDefault();
+		const tags = tagsText.split(",").map((s) => s.trim()).filter(Boolean);
+		onSubmit({
+			type,
+			title: type === "separator" ? "───" : title.trim() || url.trim(),
+			url: url.trim(),
+			tags,
+			keyword: keyword.trim(),
+			description: description.trim(),
+			iconUri: iconUri.trim(),
+			position
+		});
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
+		onClick: onClose,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+			onSubmit: handleSubmit,
+			onClick: (e) => e.stopPropagation(),
+			className: "flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
+			style: {
+				backgroundColor: "var(--bg-elevated)",
+				borderColor: "var(--border-strong)",
+				color: "var(--text-main)"
+			},
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center justify-between gap-2 border-b px-4 py-3",
+					style: { borderColor: "var(--border-subtle)" },
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+						className: "text-base font-bold",
+						children: mode === "edit" ? formatT(lang, "edit") : formatT(lang, "addItem")
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: onClose,
+						className: "flex h-11 w-11 items-center justify-center rounded-xl",
+						style: { color: "var(--text-muted)" },
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+					})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex-1 space-y-3 overflow-y-auto p-4 text-sm",
+					children: [
+						mode === "add" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "grid grid-cols-3 gap-2",
+							children: [
+								{
+									id: "bookmark",
+									icon: Bookmark,
+									label: formatT(lang, "bookmark")
+								},
+								{
+									id: "folder",
+									icon: Folder,
+									label: formatT(lang, "folder")
+								},
+								{
+									id: "separator",
+									icon: Minus,
+									label: formatT(lang, "separator")
+								}
+							].map((opt) => {
+								const active = type === opt.id;
+								const Icon = opt.icon;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => setType(opt.id),
+									className: "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition-colors",
+									style: {
+										backgroundColor: active ? "var(--accent-soft)" : "var(--bg-surface)",
+										borderColor: active ? "var(--accent)" : "var(--border-subtle)",
+										color: active ? "var(--accent)" : "var(--text-main)"
+									},
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: opt.label })]
+								}, opt.id);
+							})
+						}),
+						mode === "add" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "rounded-xl border p-3",
+							style: {
+								backgroundColor: "var(--bg-surface)",
+								borderColor: "var(--border-subtle)"
+							},
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "mb-1.5 text-xs font-semibold",
+								style: { color: "var(--text-muted)" },
+								children: formatT(lang, "insertPositionLabel")
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid grid-cols-1 gap-1.5 sm:grid-cols-2",
+								children: [
+									anchorNode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => setPosition("below-selected"),
+										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
+										style: {
+											backgroundColor: position === "below-selected" ? "var(--accent-soft)" : "var(--bg-elevated)",
+											borderColor: position === "below-selected" ? "var(--accent)" : "var(--border-subtle)"
+										},
+										children: [formatT(lang, "posBelowSelected"), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "truncate text-[10px]",
+											style: { color: "var(--text-muted)" },
+											children: [
+												"«",
+												anchorNode.title || anchorNode.url || "───",
+												"»"
+											]
+										})]
+									}),
+									anchorNode?.type === "folder" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setPosition("inside-selected-folder"),
+										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
+										style: {
+											backgroundColor: position === "inside-selected-folder" ? "var(--accent-soft)" : "var(--bg-elevated)",
+											borderColor: position === "inside-selected-folder" ? "var(--accent)" : "var(--border-subtle)"
+										},
+										children: formatT(lang, "posInsideSelected")
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setPosition("folder-start"),
+										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
+										style: {
+											backgroundColor: position === "folder-start" ? "var(--accent-soft)" : "var(--bg-elevated)",
+											borderColor: position === "folder-start" ? "var(--accent)" : "var(--border-subtle)"
+										},
+										children: formatT(lang, "posFolderStart")
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setPosition("folder-end"),
+										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
+										style: {
+											backgroundColor: position === "folder-end" ? "var(--accent-soft)" : "var(--bg-elevated)",
+											borderColor: position === "folder-end" ? "var(--accent)" : "var(--border-subtle)"
+										},
+										children: formatT(lang, "posFolderEnd")
+									})
+								]
+							})]
+						}),
+						type !== "separator" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "mb-1 block text-xs font-semibold",
+								style: { color: "var(--text-muted)" },
+								children: formatT(lang, "titleLabel")
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "text",
+								required: type === "folder",
+								value: title,
+								onChange: (e) => setTitle(e.target.value),
+								className: "min-h-[44px] w-full rounded-xl border px-3 text-sm outline-none",
+								style: {
+									backgroundColor: "var(--bg-surface)",
+									borderColor: "var(--border-strong)",
+									color: "var(--text-main)"
+								}
+							})] }),
+							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "mb-1 block text-xs font-semibold",
+									style: { color: "var(--text-muted)" },
+									children: formatT(lang, "urlLabel")
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "text",
+									required: true,
+									value: url,
+									onChange: (e) => setUrl(e.target.value),
+									className: "font-mono-tabular min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none",
+									style: {
+										backgroundColor: "var(--bg-surface)",
+										borderColor: duplicateMatches.length > 0 ? "rgba(239, 68, 68, 0.7)" : "var(--border-strong)",
+										color: "var(--text-main)"
+									}
+								}),
+								duplicateMatches.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "min-w-0 flex-1 leading-tight",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "block truncate text-[11px] font-bold",
+											children: duplicateMatches.length > 1 ? formatT(lang, "shareDuplicateCount", { n: duplicateMatches.length }) : formatT(lang, "shareDuplicateBadge")
+										}), duplicateFolderSummary && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "block truncate text-[10px] opacity-85",
+											children: duplicateFolderSummary
+										})]
+									})]
+								})
+							] }),
+							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid grid-cols-1 gap-3 sm:grid-cols-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "mb-1 block text-xs font-semibold",
+									style: { color: "var(--text-muted)" },
+									children: formatT(lang, "tagsLabel")
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "text",
+									value: tagsText,
+									onChange: (e) => setTagsText(e.target.value),
+									className: "min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none",
+									style: {
+										backgroundColor: "var(--bg-surface)",
+										borderColor: "var(--border-subtle)",
+										color: "var(--text-main)"
+									}
+								})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "mb-1 block text-xs font-semibold",
+									style: { color: "var(--text-muted)" },
+									children: formatT(lang, "keywordLabel")
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "text",
+									value: keyword,
+									onChange: (e) => setKeyword(e.target.value),
+									className: "font-mono-tabular min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none",
+									style: {
+										backgroundColor: "var(--bg-surface)",
+										borderColor: "var(--border-subtle)",
+										color: "var(--text-main)"
+									}
+								})] })]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "mb-1 block text-xs font-semibold",
+								style: { color: "var(--text-muted)" },
+								children: formatT(lang, "descriptionLabel")
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+								rows: 2,
+								value: description,
+								onChange: (e) => setDescription(e.target.value),
+								className: "w-full rounded-xl border p-3 text-xs outline-none",
+								style: {
+									backgroundColor: "var(--bg-surface)",
+									borderColor: "var(--border-subtle)",
+									color: "var(--text-main)"
+								}
+							})] }),
+							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "mb-1 block text-xs font-semibold",
+								style: { color: "var(--text-muted)" },
+								children: formatT(lang, "iconUriLabel")
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "text",
+								value: iconUri,
+								onChange: (e) => setIconUri(e.target.value),
+								className: "font-mono-tabular min-h-[44px] w-full rounded-xl border px-3 text-xs outline-none",
+								style: {
+									backgroundColor: "var(--bg-surface)",
+									borderColor: "var(--border-subtle)",
+									color: "var(--text-main)"
+								}
+							})] })
+						] })
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex gap-2 border-t p-3 pb-safe",
+					style: {
+						borderColor: "var(--border-subtle)",
+						backgroundColor: "var(--bg-surface)"
+					},
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: onClose,
+						className: "min-h-[46px] flex-1 rounded-xl border text-sm font-semibold",
+						style: {
+							borderColor: "var(--border-strong)",
+							backgroundColor: "var(--bg-elevated)"
+						},
+						children: formatT(lang, "cancel")
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "submit",
+						className: "min-h-[46px] flex-1 rounded-xl text-sm font-semibold",
+						style: {
+							backgroundColor: "var(--accent)",
+							color: "var(--accent-fg)"
+						},
+						children: formatT(lang, "save")
+					})]
+				})
+			]
+		})
+	});
+};
+// src/components/BatchEditModal.tsx
+var BatchEditModal = ({ isOpen, selectedCount, lang, onClose, onApplyTags }) => {
+	const [addText, setAddText] = (0, import_react.useState)("");
+	const [removeText, setRemoveText] = (0, import_react.useState)("");
+	if (!isOpen) return null;
+	const parseList = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
+		onClick: onClose,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			onClick: (e) => e.stopPropagation(),
+			className: "w-full max-w-md rounded-t-3xl border p-4 pb-safe shadow-2xl sm:rounded-2xl",
+			style: {
+				backgroundColor: "var(--bg-elevated)",
+				borderColor: "var(--border-strong)",
+				color: "var(--text-main)"
+			},
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mb-3 flex items-center justify-between",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					className: "text-base font-bold",
+					children: formatT(lang, "batchEditTitle", { n: selectedCount })
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: onClose,
+					className: "flex h-10 w-10 items-center justify-center rounded-xl",
+					style: { color: "var(--text-muted)" },
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "space-y-3 text-xs",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+						className: "mb-1 block font-semibold",
+						style: { color: "var(--text-muted)" },
+						children: formatT(lang, "addTagsPlaceholder")
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+						type: "text",
+						value: addText,
+						onChange: (e) => setAddText(e.target.value),
+						className: "min-h-[44px] w-full rounded-xl border px-3 outline-none",
+						style: {
+							backgroundColor: "var(--bg-surface)",
+							borderColor: "var(--border-subtle)"
+						}
+					})] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+						className: "mb-1 block font-semibold",
+						style: { color: "var(--text-muted)" },
+						children: formatT(lang, "removeTagsPlaceholder")
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+						type: "text",
+						value: removeText,
+						onChange: (e) => setRemoveText(e.target.value),
+						className: "min-h-[44px] w-full rounded-xl border px-3 outline-none",
+						style: {
+							backgroundColor: "var(--bg-surface)",
+							borderColor: "var(--border-subtle)"
+						}
+					})] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => {
+							onApplyTags(parseList(addText), parseList(removeText));
+							setAddText("");
+							setRemoveText("");
+							onClose();
+						},
+						className: "flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold",
+						style: {
+							backgroundColor: "var(--accent)",
+							color: "var(--accent-fg)"
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "applyTags") })]
+					})
+				]
+			})]
+		})
+	});
+};
+// src/utils/browserLaunch.ts
+var LinkLoomFiles = registerPlugin("LinkLoomFiles");
+var ALLOWED_COLUMNS = /* @__PURE__ */ new Set([
+	"title",
+	"url",
+	"addDate",
+	"lastModified",
+	"tags",
+	"keyword",
+	"charset",
+	"folder"
+]);
+var ALLOWED_SORT_FIELDS = /* @__PURE__ */ new Set([
+	"order",
+	"title",
+	"url",
+	"addDate",
+	"lastModified",
+	"tags",
+	"keyword",
+	"charset"
+]);
+function isSafeHttpUrl(url) {
+	if (!url) return false;
+	try {
+		const parsed = new URL(url.trim());
+		return parsed.protocol === "http:" || parsed.protocol === "https:";
+	} catch {
+		return false;
+	}
+}
+function isSafeIconDataUri(uri) {
+	if (!uri || typeof uri !== "string") return false;
+	const trimmed = uri.trim();
+	if (trimmed.length === 0 || trimmed.length > 262144) return false;
+	const match = /^data:image\/(png|jpeg|jpg|gif|webp|x-icon|vnd\.microsoft\.icon|bmp|avif|svg\+xml)(;[a-z0-9=+-]+)*(;base64)?,/i.exec(trimmed);
+	if (!match) return false;
+	if (match[1].toLowerCase() === "svg+xml") {
+		const rawPayload = trimmed.slice(match[0].length);
+		let decoded = "";
+		try {
+			decoded = match[3] ? atob(rawPayload) : decodeURIComponent(rawPayload);
+		} catch {
+			return false;
+		}
+		const lower = decoded.toLowerCase();
+		if (lower.includes("<script") || lower.includes("foreignobject") || /\son[a-z]+\s*=/.test(lower) || /https?:\/\//i.test(lower)) return false;
+	}
+	return true;
+}
+function sanitizeSettings(raw) {
+	if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+	const obj = raw;
+	const out = {};
+	if (obj.theme === "light" || obj.theme === "dark") out.theme = obj.theme;
+	if (obj.language === "ru" || obj.language === "en") out.language = obj.language;
+	if (typeof obj.uiScale === "number" && Number.isFinite(obj.uiScale)) out.uiScale = Math.max(.8, Math.min(1.4, obj.uiScale));
+	if (typeof obj.treeWidth === "number" && Number.isFinite(obj.treeWidth)) out.treeWidth = Math.round(Math.max(180, Math.min(440, obj.treeWidth)));
+	if (Array.isArray(obj.visibleColumns)) {
+		const filtered = obj.visibleColumns.filter((c) => typeof c === "string" && ALLOWED_COLUMNS.has(c));
+		out.visibleColumns = filtered.length > 0 ? filtered : [...DEFAULT_VISIBLE_COLUMNS];
+	}
+	if (obj.columnWidths && typeof obj.columnWidths === "object" && !Array.isArray(obj.columnWidths)) {
+		const widths = { ...DEFAULT_COLUMN_WIDTHS };
+		const cw = obj.columnWidths;
+		ALLOWED_COLUMNS.forEach((col) => {
+			const val = cw[col];
+			if (typeof val === "number" && Number.isFinite(val)) widths[col] = Math.round(Math.max(85, Math.min(620, val)));
+		});
+		out.columnWidths = widths;
+	}
+	if (typeof obj.sortField === "string" && ALLOWED_SORT_FIELDS.has(obj.sortField)) out.sortField = obj.sortField;
+	if (obj.sortDirection === "asc" || obj.sortDirection === "desc") out.sortDirection = obj.sortDirection;
+	return out;
+}
+function extractDomain(url) {
+	if (!url) return "";
+	if (url.startsWith("place:")) return "place: (Firefox Smart Query)";
+	if (url.startsWith("file:")) return url;
+	if (url.trim().toLowerCase().startsWith("javascript:")) return "javascript: (Bookmarklet)";
+	try {
+		return new URL(url).hostname.replace(/^www\./, "") || url;
+	} catch {
+		return url;
+	}
+}
+function formatTimestamp(unixSec, lang, full = false) {
+	if (!unixSec || unixSec <= 0) return "—";
+	try {
+		const d = /* @__PURE__ */ new Date(unixSec * 1e3);
+		if (Number.isNaN(d.getTime())) return "—";
+		const locale = lang === "ru" ? "ru-RU" : "en-US";
+		if (full) return d.toLocaleString(locale, {
+			year: "numeric",
+			month: "short",
+			day: "2-digit",
+			hour: "2-digit",
+			minute: "2-digit",
+			second: "2-digit"
+		});
+		return d.toLocaleDateString(locale, {
+			year: "2-digit",
+			month: "2-digit",
+			day: "2-digit"
+		});
+	} catch {
+		return "—";
+	}
+}
+function formatBytes(bytes) {
+	if (bytes < 1024) return `${bytes} B`;
+	if (bytes < 1048576) return `${(bytes / 1024).toFixed(1)} KB`;
+	return `${(bytes / 1048576).toFixed(2)} MB`;
+}
+async function triggerFileDownload(content, filename, mimeType) {
+	if (Capacitor.isNativePlatform()) {
+		const res = await LinkLoomFiles.saveFile({
+			content,
+			filename,
+			mimeType
+		});
+		if (res.canceled || !res.saved) return { status: "canceled" };
+		return {
+			status: "saved",
+			fileName: res.fileName || filename
+		};
+	}
+	const baseMime = mimeType.split(";")[0].trim() || "application/octet-stream";
+	const extMatch = /\.[^.]+$/i.exec(filename);
+	const ext = extMatch ? extMatch[0].toLowerCase() : "";
+	const win = typeof window !== "undefined" ? window : null;
+	if (win?.showSaveFilePicker) try {
+		const handle = await win.showSaveFilePicker({
+			suggestedName: filename,
+			types: ext ? [{
+				description: ext.toUpperCase().slice(1),
+				accept: { [baseMime]: [ext] }
+			}] : void 0
+		});
+		const writable = await handle.createWritable();
+		await writable.write(new Blob([content], { type: mimeType }));
+		await writable.close();
+		return {
+			status: "saved",
+			fileName: handle.name || filename
+		};
+	} catch (err) {
+		if (err instanceof DOMException && err.name === "AbortError") return { status: "canceled" };
+	}
+	const blob = new Blob([content], { type: mimeType });
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement("a");
+	a.href = url;
+	a.download = filename;
+	a.rel = "noopener";
+	document.body.appendChild(a);
+	a.click();
+	document.body.removeChild(a);
+	setTimeout(() => URL.revokeObjectURL(url), 4e3);
+	return {
+		status: "saved",
+		fileName: filename
+	};
+}
+function parseSharedBookmarkPayload(raw) {
+	const rawUrl = (raw.url || "").trim();
+	const rawText = (raw.text || "").trim();
+	const rawTitle = (raw.title || "").trim();
+	const urlRegex = /https?:\/\/[^\s<>"']+/i;
+	let candidateUrl = "";
+	if (rawUrl && isSafeHttpUrl(rawUrl)) candidateUrl = rawUrl;
+	else {
+		const match = urlRegex.exec(rawText) || urlRegex.exec(rawTitle);
+		if (match) candidateUrl = match[0].replace(/[),.;!?]+$/, "");
+	}
+	if (!candidateUrl || !isSafeHttpUrl(candidateUrl)) return null;
+	let title = rawTitle;
+	if (!title && rawText) title = rawText.replace(candidateUrl, "").replace(/^\s*[-—:|•\n]+|\s*[-—:|•\n]+$/g, "").trim();
+	if (!title) title = extractDomain(candidateUrl) || candidateUrl;
+	return {
+		url: candidateUrl,
+		title
+	};
 }
 // src/db/indexedDb.ts
 var DB_NAME = "markvault_offline_db";
@@ -15341,13 +15513,18 @@ var FolderPickerModal = ({ isOpen, index, lang, excludedSubtreeIds = [], onClose
 	});
 };
 // src/components/FolderTreePane.tsx
-var FolderTreePane = ({ index, lang, currentFolderId, expandedFolders, dragHoverFolderId, onSelectFolder, onToggleExpand, onDropIntoFolder, onDragHoverFolder, uiScale, isDraggingItem }) => {
+var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFolders, dragHoverFolderId, onSelectFolder, onSelectTag, onEditTag, onToggleExpand, onDropIntoFolder, onDragHoverFolder, uiScale, isDraggingItem, hideTagsTab = false }) => {
+	const [subTab, setSubTab] = (0, import_react.useState)(() => selectedTagKey && !hideTagsTab ? "tags" : "folders");
 	const [treeFilter, setTreeFilter] = (0, import_react.useState)("");
+	const [tagFilter, setTagFilter] = (0, import_react.useState)("");
 	const scrollRef = (0, import_react.useRef)(null);
+	const tagScrollRef = (0, import_react.useRef)(null);
 	const [scrollTop, setScrollTop] = (0, import_react.useState)(0);
+	const [tagScrollTop, setTagScrollTop] = (0, import_react.useState)(0);
 	const [viewportH, setViewportH] = (0, import_react.useState)(500);
+	const effectiveTab = hideTagsTab || isDraggingItem ? "folders" : subTab;
 	(0, import_react.useEffect)(() => {
-		const el = scrollRef.current;
+		const el = effectiveTab === "folders" ? scrollRef.current : tagScrollRef.current;
 		if (!el) return;
 		const syncHeight = () => {
 			if (el.clientHeight > 0) setViewportH(el.clientHeight);
@@ -15356,21 +15533,74 @@ var FolderTreePane = ({ index, lang, currentFolderId, expandedFolders, dragHover
 		const ro = new ResizeObserver(syncHeight);
 		ro.observe(el);
 		return () => ro.disconnect();
-	}, []);
+	}, [effectiveTab]);
 	const flatFolders = (0, import_react.useMemo)(() => flattenFolderTree(index, expandedFolders, treeFilter), [
 		index,
 		expandedFolders,
 		treeFilter
 	]);
+	const filteredTags = (0, import_react.useMemo)(() => {
+		const q = tagFilter.trim().toLowerCase();
+		if (!q) return index.tagSummaries;
+		return index.tagSummaries.filter((t) => t.key.includes(q));
+	}, [index.tagSummaries, tagFilter]);
 	const rowHeight = Math.max(44, Math.round(44 * uiScale));
-	const totalHeight = flatFolders.length * rowHeight;
 	const overscan = 6;
+	const totalHeight = flatFolders.length * rowHeight;
 	const startIdx = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
 	const endIdx = Math.min(flatFolders.length, Math.ceil((scrollTop + viewportH) / rowHeight) + overscan);
 	const visibleSlice = flatFolders.slice(startIdx, endIdx);
+	const totalTagHeight = filteredTags.length * rowHeight;
+	const tagStartIdx = Math.max(0, Math.floor(tagScrollTop / rowHeight) - overscan);
+	const tagEndIdx = Math.min(filteredTags.length, Math.ceil((tagScrollTop + viewportH) / rowHeight) + overscan);
+	const visibleTagsSlice = filteredTags.slice(tagStartIdx, tagEndIdx);
+	const activeFilter = effectiveTab === "folders" ? treeFilter : tagFilter;
+	const setActiveFilter = effectiveTab === "folders" ? setTreeFilter : setTagFilter;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "flex h-full flex-col overflow-hidden",
 		children: [
+			!hideTagsTab && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "grid grid-cols-2 gap-1.5 border-b p-2",
+				style: { borderColor: "var(--border-subtle)" },
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => setSubTab("folders"),
+					className: "flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition-colors",
+					style: {
+						backgroundColor: effectiveTab === "folders" ? "var(--accent-soft)" : "var(--bg-elevated)",
+						borderColor: effectiveTab === "folders" ? "var(--accent)" : "var(--border-subtle)",
+						color: effectiveTab === "folders" ? "var(--accent)" : "var(--text-main)"
+					},
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTree, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: "truncate",
+						children: formatT(lang, "folders")
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => setSubTab("tags"),
+					className: "flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition-colors",
+					style: {
+						backgroundColor: effectiveTab === "tags" ? "var(--accent-soft)" : "var(--bg-elevated)",
+						borderColor: effectiveTab === "tags" ? "var(--accent)" : "var(--border-subtle)",
+						color: effectiveTab === "tags" ? "var(--accent)" : "var(--text-main)"
+					},
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-3.5 w-3.5 shrink-0" }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "truncate",
+							children: formatT(lang, "tagsTab")
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-mono-tabular rounded-md px-1 text-[10px]",
+							style: {
+								backgroundColor: effectiveTab === "tags" ? "var(--bg-surface)" : "var(--bg-surface)",
+								color: effectiveTab === "tags" ? "var(--accent)" : "var(--text-muted)"
+							},
+							children: index.tagSummaries.length
+						})
+					]
+				})]
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "border-b p-2",
 				style: { borderColor: "var(--border-subtle)" },
@@ -15387,15 +15617,15 @@ var FolderTreePane = ({ index, lang, currentFolderId, expandedFolders, dragHover
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 							type: "text",
-							value: treeFilter,
-							onChange: (e) => setTreeFilter(e.target.value),
-							placeholder: `${formatT(lang, "folders")}...`,
+							value: activeFilter,
+							onChange: (e) => setActiveFilter(e.target.value),
+							placeholder: effectiveTab === "folders" ? `${formatT(lang, "folders")}...` : formatT(lang, "tagsSearchPlaceholder"),
 							className: "w-full bg-transparent text-xs outline-none",
 							style: { color: "var(--text-main)" }
 						}),
-						treeFilter && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						activeFilter && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							type: "button",
-							onClick: () => setTreeFilter(""),
+							onClick: () => setActiveFilter(""),
 							className: "flex h-8 w-8 items-center justify-center rounded-lg",
 							style: { color: "var(--text-muted)" },
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" })
@@ -15403,7 +15633,7 @@ var FolderTreePane = ({ index, lang, currentFolderId, expandedFolders, dragHover
 					]
 				})
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			effectiveTab === "folders" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "px-2 pt-2",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
@@ -15420,8 +15650,8 @@ var FolderTreePane = ({ index, lang, currentFolderId, expandedFolders, dragHover
 					},
 					className: "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3 text-left text-xs font-semibold transition-colors",
 					style: {
-						backgroundColor: dragHoverFolderId === "__root__" ? "var(--accent-soft)" : currentFolderId === "__root__" ? "var(--row-selected)" : "transparent",
-						borderColor: dragHoverFolderId === "__root__" || currentFolderId === "__root__" ? "var(--accent)" : "transparent",
+						backgroundColor: dragHoverFolderId === "__root__" ? "var(--accent-soft)" : !selectedTagKey && currentFolderId === "__root__" ? "var(--row-selected)" : "transparent",
+						borderColor: dragHoverFolderId === "__root__" || !selectedTagKey && currentFolderId === "__root__" ? "var(--accent)" : "transparent",
 						color: "var(--text-main)"
 					},
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
@@ -15439,8 +15669,7 @@ var FolderTreePane = ({ index, lang, currentFolderId, expandedFolders, dragHover
 						children: index.totalBookmarks.toLocaleString()
 					})]
 				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				"data-tree-scroll": "true",
 				ref: scrollRef,
 				onScroll: (e) => setScrollTop(e.currentTarget.scrollTop),
@@ -15450,7 +15679,7 @@ var FolderTreePane = ({ index, lang, currentFolderId, expandedFolders, dragHover
 					style: { height: totalHeight },
 					children: visibleSlice.map((folder, i) => {
 						const actualIndex = startIdx + i;
-						const isSelected = currentFolderId === folder.id;
+						const isSelected = !selectedTagKey && currentFolderId === folder.id;
 						const isDropTarget = dragHoverFolderId === folder.id;
 						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							"data-drop-folder-id": folder.id,
@@ -15514,6 +15743,71 @@ var FolderTreePane = ({ index, lang, currentFolderId, expandedFolders, dragHover
 								})]
 							})
 						}, folder.id);
+					})
+				})
+			})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				"data-tree-scroll": "true",
+				ref: tagScrollRef,
+				onScroll: (e) => setTagScrollTop(e.currentTarget.scrollTop),
+				className: "flex-1 overflow-y-auto px-2 py-2",
+				children: filteredTags.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex h-32 items-center justify-center px-4 text-center text-xs",
+					style: { color: "var(--text-muted)" },
+					children: index.tagSummaries.length === 0 ? formatT(lang, "noTagsYet") : formatT(lang, "noTagsFound")
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "relative w-full",
+					style: { height: totalTagHeight },
+					children: visibleTagsSlice.map((tag, i) => {
+						const actualIndex = tagStartIdx + i;
+						const isSelected = selectedTagKey === tag.key;
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							style: {
+								position: "absolute",
+								top: actualIndex * rowHeight,
+								left: 0,
+								right: 0,
+								height: rowHeight
+							},
+							className: "flex items-center",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex h-[40px] w-full items-center gap-1 rounded-xl border pr-1 pl-2 transition-colors",
+								style: {
+									backgroundColor: isSelected ? "var(--row-selected)" : "transparent",
+									borderColor: isSelected ? "var(--accent)" : "transparent"
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => onSelectTag(tag),
+									className: "flex h-10 min-w-0 flex-1 items-center justify-between gap-2 text-left",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "flex min-w-0 items-center gap-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, {
+											className: "h-3.5 w-3.5 shrink-0",
+											style: { color: isSelected ? "var(--accent)" : "var(--text-muted)" }
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "truncate text-xs font-medium",
+											style: { color: "var(--text-main)" },
+											children: tag.name
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono-tabular shrink-0 text-[11px]",
+										style: { color: "var(--text-muted)" },
+										children: tag.count
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: (e) => {
+										e.stopPropagation();
+										onEditTag(tag);
+									},
+									className: "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors hover:opacity-80",
+									style: { color: "var(--text-muted)" },
+									"aria-label": formatT(lang, "editTagTitle"),
+									title: formatT(lang, "editTagTitle"),
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-3.5 w-3.5" })
+								})]
+							})
+						}, tag.key);
 					})
 				})
 			})
@@ -17004,6 +17298,175 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 		})
 	});
 };
+// src/components/TagEditModal.tsx
+var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDeleteTag }) => {
+	const [nameInput, setNameInput] = (0, import_react.useState)("");
+	const [confirmDelete, setConfirmDelete] = (0, import_react.useState)(false);
+	(0, import_react.useEffect)(() => {
+		if (tag) {
+			setNameInput(tag.name);
+			setConfirmDelete(false);
+		}
+	}, [tag]);
+	if (!tag) return null;
+	const parsedNames = nameInput.split(",").map((s) => s.trim()).filter(Boolean);
+	const uniqueNames = [];
+	const seenLower = /* @__PURE__ */ new Set();
+	for (const n of parsedNames) {
+		const low = n.toLowerCase();
+		if (!seenLower.has(low)) {
+			seenLower.add(low);
+			uniqueNames.push(n);
+		}
+	}
+	const isUnchanged = uniqueNames.length === 1 && uniqueNames[0] === tag.name;
+	const canSave = uniqueNames.length > 0 && !isUnchanged;
+	const mergeTarget = uniqueNames.length === 1 && uniqueNames[0].toLowerCase() !== tag.key && existingTagKeys.has(uniqueNames[0].toLowerCase()) ? uniqueNames[0] : null;
+	const handleSubmit = (e) => {
+		e.preventDefault();
+		if (!canSave) return;
+		onRenameTag(tag.key, uniqueNames);
+		onClose();
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "fixed inset-0 z-[60] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
+		onClick: onClose,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			onClick: (e) => e.stopPropagation(),
+			className: "w-full max-w-md rounded-t-3xl border p-4 pb-safe shadow-2xl sm:rounded-2xl sm:p-5",
+			style: {
+				backgroundColor: "var(--bg-elevated)",
+				borderColor: "var(--border-strong)",
+				color: "var(--text-main)"
+			},
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mb-3 flex items-center justify-between gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex min-w-0 items-center gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+							style: {
+								backgroundColor: "var(--accent-soft)",
+								color: "var(--accent)"
+							},
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-4 w-4" })
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "min-w-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+								className: "truncate text-base font-bold",
+								children: formatT(lang, "editTagTitle")
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "truncate text-[11px]",
+								style: { color: "var(--text-muted)" },
+								children: formatT(lang, "tagAffectedBookmarks", { n: tag.count })
+							})]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						type: "button",
+						onClick: onClose,
+						className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+						style: { color: "var(--text-muted)" },
+						"aria-label": formatT(lang, "close"),
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+					})]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+					onSubmit: handleSubmit,
+					className: "space-y-3 text-xs",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+							className: "mb-1 block font-semibold",
+							style: { color: "var(--text-muted)" },
+							children: formatT(lang, "tagNameLabel")
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							type: "text",
+							autoFocus: true,
+							value: nameInput,
+							onChange: (e) => setNameInput(e.target.value),
+							className: "min-h-[44px] w-full rounded-xl border px-3 text-sm outline-none",
+							style: {
+								backgroundColor: "var(--bg-surface)",
+								borderColor: "var(--border-strong)",
+								color: "var(--text-main)"
+							}
+						})] }),
+						mergeTarget && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "rounded-xl border px-3 py-2 text-[11px] leading-snug",
+							style: {
+								backgroundColor: "var(--accent-soft)",
+								borderColor: "var(--accent)",
+								color: "var(--text-main)"
+							},
+							children: formatT(lang, "tagMergeHint", { name: mergeTarget })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex gap-2 pt-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: onClose,
+								className: "min-h-[44px] flex-1 rounded-xl border text-xs font-semibold",
+								style: {
+									borderColor: "var(--border-strong)",
+									backgroundColor: "var(--bg-surface)"
+								},
+								children: formatT(lang, "cancel")
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "submit",
+								disabled: !canSave,
+								className: "flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold disabled:opacity-45",
+								style: {
+									backgroundColor: "var(--accent)",
+									color: "var(--accent-fg)"
+								},
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "save") })]
+							})]
+						})
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "mt-3 border-t pt-3",
+					style: { borderColor: "var(--border-subtle)" },
+					children: !confirmDelete ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => setConfirmDelete(true),
+						className: "flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3 text-xs font-semibold text-red-600 dark:text-red-400",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "deleteTagBtn") })]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "space-y-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs font-medium text-red-700 dark:text-red-300",
+							children: formatT(lang, "deleteTagConfirm", {
+								name: tag.name,
+								n: tag.count
+							})
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setConfirmDelete(false),
+								className: "min-h-[38px] flex-1 rounded-lg border text-xs font-semibold",
+								style: {
+									borderColor: "var(--border-strong)",
+									backgroundColor: "var(--bg-surface)"
+								},
+								children: formatT(lang, "cancel")
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => {
+									onDeleteTag(tag.key);
+									onClose();
+								},
+								className: "min-h-[38px] flex-1 rounded-lg bg-red-600 text-xs font-semibold text-white",
+								children: formatT(lang, "delete")
+							})]
+						})]
+					})
+				})
+			]
+		})
+	});
+};
 // src/utils/workerClient.ts
 var workerInstance = null;
 var seq = 1;
@@ -17074,6 +17537,7 @@ function App() {
 	const [settings, setSettings] = (0, import_react.useState)(INITIAL_SETTINGS);
 	const [isLoaded, setIsLoaded] = (0, import_react.useState)(false);
 	const [currentFolderId, setCurrentFolderId] = (0, import_react.useState)(ROOT_ID);
+	const [selectedTag, setSelectedTag] = (0, import_react.useState)(null);
 	const [expandedFolders, setExpandedFolders] = (0, import_react.useState)(() => /* @__PURE__ */ new Set());
 	const [isMobileTreeOpen, setIsMobileTreeOpen] = (0, import_react.useState)(false);
 	const [isTabletTreeVisible, setIsTabletTreeVisible] = (0, import_react.useState)(true);
@@ -17092,6 +17556,7 @@ function App() {
 	const [clipboard, setClipboard] = (0, import_react.useState)(null);
 	const [inspectorNode, setInspectorNode] = (0, import_react.useState)(null);
 	const [browserNode, setBrowserNode] = (0, import_react.useState)(null);
+	const [editingTag, setEditingTag] = (0, import_react.useState)(null);
 	const [addEditState, setAddEditState] = (0, import_react.useState)({
 		open: false,
 		mode: "add",
@@ -17270,10 +17735,19 @@ function App() {
 		});
 	}, []);
 	const index = (0, import_react.useMemo)(() => buildTreeIndex(nodes), [nodes]);
-	const breadcrumbs = (0, import_react.useMemo)(() => getBreadcrumbs(index, currentFolderId), [index, currentFolderId]);
+	const existingTagKeys = (0, import_react.useMemo)(() => new Set(index.tagSummaries.map((t) => t.key)), [index.tagSummaries]);
+	const breadcrumbs = (0, import_react.useMemo)(() => selectedTag ? [] : getBreadcrumbs(index, currentFolderId), [
+		index,
+		currentFolderId,
+		selectedTag
+	]);
 	const displayedItems = (0, import_react.useMemo)(() => {
 		const q = deferredSearch.trim();
-		if (q) return sortNodesList(searchNodes(nodes, index, q, searchAllVault ? null : currentFolderId), settings.sortField === "order" ? "title" : settings.sortField, settings.sortDirection);
+		if (q) {
+			if (!searchAllVault && selectedTag) return sortNodesList(searchNodes(nodes.filter((n) => n.type !== "separator" && !!n.tags?.some((t) => t.trim().toLowerCase() === selectedTag.key)), index, q, null), settings.sortField === "order" ? "title" : settings.sortField, settings.sortDirection);
+			return sortNodesList(searchNodes(nodes, index, q, searchAllVault ? null : currentFolderId), settings.sortField === "order" ? "title" : settings.sortField, settings.sortDirection);
+		}
+		if (selectedTag) return sortNodesList(nodes.filter((n) => n.type !== "separator" && !!n.tags?.some((t) => t.trim().toLowerCase() === selectedTag.key)), settings.sortField === "order" ? "title" : settings.sortField, settings.sortDirection);
 		const childIds = index.childrenMap.get(currentFolderId) || [];
 		const childNodes = [];
 		for (const id of childIds) {
@@ -17287,11 +17761,35 @@ function App() {
 		deferredSearch,
 		searchAllVault,
 		currentFolderId,
+		selectedTag,
 		settings.sortField,
 		settings.sortDirection
 	]);
 	const anchorNode = (0, import_react.useMemo)(() => anchorId ? index.nodeMap.get(anchorId) ?? null : null, [anchorId, index]);
 	const lang = settings.language;
+	const shareDuplicates = (0, import_react.useMemo)(() => {
+		if (!activeShare?.url) return [];
+		return findDuplicateBookmarksByUrl(nodes, activeShare.url);
+	}, [activeShare?.url, nodes]);
+	const shareDuplicateFolderText = (0, import_react.useMemo)(() => {
+		if (shareDuplicates.length === 0) return "";
+		const rootLabel = formatT(lang, "allBookmarks");
+		const uniquePaths = [];
+		const seen = /* @__PURE__ */ new Set();
+		for (const dup of shareDuplicates) {
+			const path = getFolderPathString(index, dup.parentId, rootLabel);
+			if (!seen.has(path)) {
+				seen.add(path);
+				uniquePaths.push(path);
+				if (uniquePaths.length >= 2) break;
+			}
+		}
+		return formatT(lang, "shareDuplicateInFolder", { folder: uniquePaths.join(", ") });
+	}, [
+		shareDuplicates,
+		index,
+		lang
+	]);
 	const applyNodeChanges = (0, import_react.useCallback)(async (upserts, deleteIds = []) => {
 		if (upserts.length === 0 && deleteIds.length === 0) return;
 		const upsertMap = new Map(upserts.map((n) => [n.id, n]));
@@ -17327,7 +17825,11 @@ function App() {
 		setSearchQuery(nextQuery);
 	}, [currentFolderId, searchQuery]);
 	const handleSelectFolder = (0, import_react.useCallback)((folderId, navDirection = "auto") => {
-		if (folderId !== currentFolderId) {
+		if (selectedTag) {
+			searchSavedScrollRef.current = null;
+			pendingRestoreScrollRef.current = folderId === currentFolderId ? folderScrollMapRef.current.get(currentFolderId) ?? 0 : 0;
+			setSelectedTag(null);
+		} else if (folderId !== currentFolderId) {
 			const isGoingUp = navDirection === "up" || navDirection === "auto" && (folderId === "__root__" || isDescendantOrSelf(index, currentFolderId, folderId));
 			searchSavedScrollRef.current = null;
 			if (isGoingUp) {
@@ -17365,8 +17867,30 @@ function App() {
 		activeShare,
 		currentFolderId,
 		index,
-		searchQuery
+		searchQuery,
+		selectedTag
 	]);
+	const handleSelectTag = (0, import_react.useCallback)((tag) => {
+		if (!selectedTag && !searchQuery.trim()) folderScrollMapRef.current.set(currentFolderId, listScrollElRef.current?.scrollTop ?? 0);
+		searchSavedScrollRef.current = null;
+		pendingRestoreScrollRef.current = 0;
+		setSearchQuery("");
+		setSelectedTag({
+			key: tag.key,
+			name: tag.name
+		});
+		setIsMobileTreeOpen(false);
+	}, [
+		currentFolderId,
+		searchQuery,
+		selectedTag
+	]);
+	const handleExitTagView = (0, import_react.useCallback)(() => {
+		if (!selectedTag) return;
+		searchSavedScrollRef.current = null;
+		pendingRestoreScrollRef.current = folderScrollMapRef.current.get(currentFolderId) ?? 0;
+		setSelectedTag(null);
+	}, [currentFolderId, selectedTag]);
 	const handleToggleExpand = (0, import_react.useCallback)((folderId) => {
 		setExpandedFolders((prev) => {
 			const next = new Set(prev);
@@ -17552,6 +18076,81 @@ function App() {
 		index,
 		selectedIds
 	]);
+	const handleRenameTag = (0, import_react.useCallback)(async (oldKey, nextNames) => {
+		if (nextNames.length === 0) return;
+		const nowSec = Math.floor(Date.now() / 1e3);
+		const upserts = [];
+		for (const n of nodes) {
+			if (!n.tags || n.tags.length === 0) continue;
+			if (!n.tags.some((t) => t.trim().toLowerCase() === oldKey)) continue;
+			const rebuilt = [];
+			const seen = /* @__PURE__ */ new Set();
+			for (const raw of n.tags) {
+				const clean = raw.trim();
+				if (!clean) continue;
+				const low = clean.toLowerCase();
+				if (low === oldKey) for (const replacement of nextNames) {
+					const repClean = replacement.trim();
+					const repLow = repClean.toLowerCase();
+					if (repClean && !seen.has(repLow)) {
+						seen.add(repLow);
+						rebuilt.push(repClean);
+					}
+				}
+				else if (!seen.has(low)) {
+					seen.add(low);
+					rebuilt.push(clean);
+				}
+			}
+			upserts.push({
+				...n,
+				tags: rebuilt.length > 0 ? rebuilt : void 0,
+				lastModified: nowSec
+			});
+		}
+		if (upserts.length > 0) await applyNodeChanges(upserts);
+		if (selectedTag?.key === oldKey) {
+			const primary = nextNames[0].trim();
+			setSelectedTag({
+				key: primary.toLowerCase(),
+				name: primary
+			});
+		}
+		showToast(formatT(lang, "tagUpdatedToast", { n: upserts.length }));
+	}, [
+		applyNodeChanges,
+		lang,
+		nodes,
+		selectedTag,
+		showToast
+	]);
+	const handleDeleteTag = (0, import_react.useCallback)(async (tagKey) => {
+		const nowSec = Math.floor(Date.now() / 1e3);
+		const upserts = [];
+		for (const n of nodes) {
+			if (!n.tags || n.tags.length === 0) continue;
+			if (!n.tags.some((t) => t.trim().toLowerCase() === tagKey)) continue;
+			const nextTags = n.tags.map((t) => t.trim()).filter((t) => t.length > 0 && t.toLowerCase() !== tagKey);
+			upserts.push({
+				...n,
+				tags: nextTags.length > 0 ? nextTags : void 0,
+				lastModified: nowSec
+			});
+		}
+		if (upserts.length > 0) await applyNodeChanges(upserts);
+		if (selectedTag?.key === tagKey) {
+			pendingRestoreScrollRef.current = folderScrollMapRef.current.get(currentFolderId) ?? 0;
+			setSelectedTag(null);
+		}
+		showToast(formatT(lang, "tagDeletedToast", { n: upserts.length }));
+	}, [
+		applyNodeChanges,
+		currentFolderId,
+		lang,
+		nodes,
+		selectedTag,
+		showToast
+	]);
 	const handlePointerDragStart = (0, import_react.useCallback)((node, clientX, clientY) => {
 		const draggedIds = selectedIds.has(node.id) && selectedIds.size > 1 ? Array.from(selectedIds) : [node.id];
 		const label = draggedIds.length > 1 ? `${draggedIds.length} ${formatT(lang, "itemsCount")}` : node.title || node.url || formatT(lang, "separatorLine");
@@ -17732,6 +18331,8 @@ function App() {
 				folderScrollMapRef.current.clear();
 				searchSavedScrollRef.current = null;
 				pendingRestoreScrollRef.current = 0;
+				setSelectedTag(null);
+				setEditingTag(null);
 				setNodes(finalNodes);
 				setCurrentFolderId(ROOT_ID);
 				setAnchorId(null);
@@ -17832,6 +18433,8 @@ function App() {
 		folderScrollMapRef.current.clear();
 		searchSavedScrollRef.current = null;
 		pendingRestoreScrollRef.current = 0;
+		setSelectedTag(null);
+		setEditingTag(null);
 		setNodes([]);
 		setCurrentFolderId(ROOT_ID);
 		setAnchorId(null);
@@ -17840,10 +18443,14 @@ function App() {
 		setConflictReport(null);
 	}, []);
 	const currentFolderParentId = currentFolderId !== "__root__" ? index.nodeMap.get(currentFolderId)?.parentId ?? "__root__" : null;
-	const canHandleSystemBack = !!confirmDeleteTarget || batchModalOpen || settingsOpen || iebModal.open || folderPickerState.open || addEditState.open || !!browserNode || !!inspectorNode || topMenuOpen || isMobileTreeOpen || batchMode || searchOpen || searchQuery.trim() !== "" || currentFolderId !== "__root__";
+	const canHandleSystemBack = !!confirmDeleteTarget || !!editingTag || batchModalOpen || settingsOpen || iebModal.open || folderPickerState.open || addEditState.open || !!browserNode || !!inspectorNode || topMenuOpen || isMobileTreeOpen || batchMode || searchOpen || searchQuery.trim() !== "" || !!selectedTag || currentFolderId !== "__root__";
 	const handleSystemBack = (0, import_react.useCallback)(() => {
 		if (confirmDeleteTarget) {
 			setConfirmDeleteTarget(null);
+			return;
+		}
+		if (editingTag) {
+			setEditingTag(null);
 			return;
 		}
 		if (batchModalOpen) {
@@ -17905,6 +18512,10 @@ function App() {
 			setSearchOpen(false);
 			return;
 		}
+		if (selectedTag) {
+			handleExitTagView();
+			return;
+		}
 		if (currentFolderId !== "__root__") handleSelectFolder(currentFolderParentId ?? "__root__", "up");
 	}, [
 		addEditState.open,
@@ -17914,7 +18525,9 @@ function App() {
 		confirmDeleteTarget,
 		currentFolderId,
 		currentFolderParentId,
+		editingTag,
 		folderPickerState.open,
+		handleExitTagView,
 		handleSearchQueryChange,
 		handleSelectFolder,
 		iebModal.open,
@@ -17922,6 +18535,7 @@ function App() {
 		isMobileTreeOpen,
 		searchOpen,
 		searchQuery,
+		selectedTag,
 		settingsOpen,
 		topMenuOpen
 	]);
@@ -18212,7 +18826,7 @@ function App() {
 						borderColor: "var(--border-strong)",
 						color: searchAllVault ? "var(--accent)" : "var(--text-main)"
 					},
-					children: searchAllVault ? lang === "ru" ? "Везде" : "All" : lang === "ru" ? "Папка" : "Folder"
+					children: searchAllVault ? lang === "ru" ? "Везде" : "All" : selectedTag ? lang === "ru" ? "Метка" : "Tag" : lang === "ru" ? "Папка" : "Folder"
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -18227,32 +18841,21 @@ function App() {
 							boxShadow: activeShare ? "inset 0 0 0 2px var(--accent), 0 0 24px var(--accent-soft)" : void 0
 						},
 						className: `hidden h-full shrink-0 flex-col md:flex md:pb-[var(--safe-bottom)] ${activeShare ? "border-2" : "border-r"}`,
-						children: [activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						children: [activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "shrink-0 border-b px-3 py-2.5",
 							style: {
 								backgroundColor: "var(--accent-soft)",
 								borderColor: "var(--accent)"
 							},
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "flex items-start justify-between gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "min-w-0",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "truncate text-xs font-bold",
-											style: { color: "var(--accent)" },
-											children: formatT(lang, "sharePickFolderTitle")
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "truncate text-[11px] font-semibold",
-											children: activeShare.title
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "font-mono-tabular truncate text-[10px]",
-											style: { color: "var(--text-muted)" },
-											children: activeShare.url
-										})
-									]
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "min-w-0 flex-1",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "truncate text-xs font-bold",
+										style: { color: "var(--accent)" },
+										children: formatT(lang, "sharePickFolderTitle")
+									})
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									type: "button",
 									onClick: () => setActiveShare(null),
@@ -18260,22 +18863,56 @@ function App() {
 									style: { color: "var(--text-muted)" },
 									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
 								})]
-							})
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "mt-1.5 rounded-xl border px-2.5 py-2",
+								style: {
+									backgroundColor: "var(--bg-elevated)",
+									borderColor: shareDuplicates.length > 0 ? "rgba(239, 68, 68, 0.45)" : "var(--border-subtle)"
+								},
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "truncate text-[11px] font-semibold",
+										children: activeShare.title
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "font-mono-tabular truncate text-[10px]",
+										style: { color: "var(--text-muted)" },
+										children: activeShare.url
+									}),
+									shareDuplicates.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2 py-1 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "min-w-0 flex-1 leading-tight",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "block truncate text-[10px] font-bold",
+												children: shareDuplicates.length > 1 ? formatT(lang, "shareDuplicateCount", { n: shareDuplicates.length }) : formatT(lang, "shareDuplicateBadge")
+											}), shareDuplicateFolderText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "block truncate text-[9.5px] opacity-85",
+												children: shareDuplicateFolderText
+											})]
+										})]
+									})
+								]
+							})]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "min-h-0 flex-1",
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTreePane, {
 								index,
 								lang,
 								currentFolderId,
+								selectedTagKey: selectedTag?.key ?? null,
 								expandedFolders,
 								dragHoverFolderId: dragState?.hoverFolderId ?? null,
 								onSelectFolder: handleSelectFolder,
+								onSelectTag: handleSelectTag,
+								onEditTag: setEditingTag,
 								onToggleExpand: handleToggleExpand,
 								onDropIntoFolder: (fid) => {
 									if (dragState) moveNodesIntoFolder(dragState.draggedIds, fid);
 								},
 								uiScale: settings.uiScale,
-								isDraggingItem: !!dragState?.active
+								isDraggingItem: !!dragState?.active,
+								hideTagsTab: !!activeShare
 							})
 						})]
 					}),
@@ -18336,9 +18973,12 @@ function App() {
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 									className: "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs",
 									children: [
-										currentFolderParentId && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										(selectedTag || currentFolderParentId) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 											type: "button",
-											onClick: () => handleSelectFolder(currentFolderParentId, "up"),
+											onClick: () => {
+												if (selectedTag) handleExitTagView();
+												else if (currentFolderParentId) handleSelectFolder(currentFolderParentId, "up");
+											},
 											className: "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
 											style: { color: "var(--accent)" },
 											"aria-label": "Back",
@@ -18351,10 +18991,38 @@ function App() {
 												handleSelectFolder(ROOT_ID, "up");
 											},
 											className: "flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold",
-											style: { color: currentFolderId === "__root__" ? "var(--accent)" : "var(--text-main)" },
+											style: { color: !selectedTag && currentFolderId === "__root__" ? "var(--accent)" : "var(--text-main)" },
 											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(House, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "allBookmarks") })]
 										}),
-										breadcrumbs.map((b, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_react.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-3.5 w-3.5 shrink-0 opacity-50" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										selectedTag ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-3.5 w-3.5 shrink-0 opacity-50" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "flex shrink-0 items-center gap-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "flex h-8 max-w-[180px] items-center gap-1.5 truncate rounded-lg px-2 font-semibold",
+												style: {
+													color: "var(--accent)",
+													backgroundColor: "var(--accent-soft)"
+												},
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "truncate",
+													children: selectedTag.name
+												})]
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => {
+													const summary = index.tagSummaries.find((t) => t.key === selectedTag.key) ?? {
+														key: selectedTag.key,
+														name: selectedTag.name,
+														count: displayedItems.length
+													};
+													setEditingTag(summary);
+												},
+												className: "flex h-8 w-8 items-center justify-center rounded-lg",
+												style: { color: "var(--text-muted)" },
+												"aria-label": formatT(lang, "editTagTitle"),
+												title: formatT(lang, "editTagTitle"),
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-3.5 w-3.5" })
+											})]
+										})] }) : breadcrumbs.map((b, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_react.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-3.5 w-3.5 shrink-0 opacity-50" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 											type: "button",
 											onClick: () => handleSelectFolder(b.id),
 											className: "h-8 max-w-[140px] shrink-0 truncate rounded-lg px-1.5 font-medium",
@@ -18487,8 +19155,8 @@ function App() {
 								anchorId,
 								selectedIds,
 								batchMode,
-								isSearchActive: !!deferredSearch.trim(),
-								scrollRestoreKey: `${currentFolderId}:${deferredSearch.trim() ? "search" : "folder"}`,
+								isSearchActive: !!deferredSearch.trim() || !!selectedTag,
+								scrollRestoreKey: selectedTag ? `tag:${selectedTag.key}` : `${currentFolderId}:${deferredSearch.trim() ? "search" : "folder"}`,
 								scrollRestoreTopRef: pendingRestoreScrollRef,
 								scrollContainerRef: listScrollElRef,
 								isDraggingItem: !!dragState?.active,
@@ -18749,19 +19417,35 @@ function App() {
 							})]
 						}),
 						activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "shrink-0 border-b px-4 py-2",
+							className: "shrink-0 border-b px-4 py-2.5",
 							style: {
 								backgroundColor: "var(--bg-elevated)",
-								borderColor: "var(--border-subtle)"
+								borderColor: shareDuplicates.length > 0 ? "rgba(239, 68, 68, 0.35)" : "var(--border-subtle)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "truncate text-xs font-bold",
-								children: activeShare.title
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "font-mono-tabular truncate text-[10px]",
-								style: { color: "var(--text-muted)" },
-								children: activeShare.url
-							})]
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "truncate text-xs font-bold",
+									children: activeShare.title
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "font-mono-tabular truncate text-[10px]",
+									style: { color: "var(--text-muted)" },
+									children: activeShare.url
+								}),
+								shareDuplicates.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "min-w-0 flex-1 leading-tight",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "block truncate text-[11px] font-bold",
+											children: shareDuplicates.length > 1 ? formatT(lang, "shareDuplicateCount", { n: shareDuplicates.length }) : formatT(lang, "shareDuplicateBadge")
+										}), shareDuplicateFolderText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "block truncate text-[10px] opacity-85",
+											children: shareDuplicateFolderText
+										})]
+									})]
+								})
+							]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "min-h-0 flex-1",
@@ -18769,12 +19453,16 @@ function App() {
 								index,
 								lang,
 								currentFolderId,
+								selectedTagKey: selectedTag?.key ?? null,
 								expandedFolders,
 								dragHoverFolderId: dragState?.hoverFolderId ?? null,
 								onSelectFolder: handleSelectFolder,
+								onSelectTag: handleSelectTag,
+								onEditTag: setEditingTag,
 								onToggleExpand: handleToggleExpand,
 								uiScale: settings.uiScale,
-								isDraggingItem: false
+								isDraggingItem: false,
+								hideTagsTab: !!activeShare
 							})
 						})
 					]
@@ -18902,6 +19590,8 @@ function App() {
 				anchorNode: addEditState.prefill ? null : addEditState.overrideAnchor ?? anchorNode,
 				prefill: addEditState.prefill ?? null,
 				defaultPosition: addEditState.defaultPosition ?? "below-selected",
+				nodes,
+				index,
 				lang,
 				onClose: () => setAddEditState((s) => ({
 					...s,
@@ -18963,6 +19653,14 @@ function App() {
 				lang,
 				onClose: () => setBatchModalOpen(false),
 				onApplyTags: (addT, remT) => void handleBatchTagsUpdate(addT, remT)
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TagEditModal, {
+				tag: editingTag,
+				existingTagKeys,
+				lang,
+				onClose: () => setEditingTag(null),
+				onRenameTag: (oldKey, nextNames) => void handleRenameTag(oldKey, nextNames),
+				onDeleteTag: (tagKey) => void handleDeleteTag(tagKey)
 			}),
 			confirmDeleteTarget && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm",
