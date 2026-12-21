@@ -29,4 +29,3 @@
 
 ## Roadmap
 - desktop browser extension and secure data sync
-```
