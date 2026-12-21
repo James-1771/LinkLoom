@@ -614,18 +614,31 @@ function sanitizeRawAttributes(raw) {
 	return count > 0 ? out : void 0;
 }
 function sanitizeBackupNodes(rawNodes) {
+	const MAX_BACKUP_NODES = 5e5;
+	const MAX_ID_LENGTH = 512;
+	const MAX_TITLE_LENGTH = 16384;
+	const MAX_URL_LENGTH = 65536;
+	const MAX_DESCRIPTION_LENGTH = 65536;
+	if (rawNodes.length > MAX_BACKUP_NODES) throw new Error(`Backup contains too many items (${rawNodes.length}). Maximum supported: ${MAX_BACKUP_NODES}.`);
 	const valid = [];
+	const ids = /* @__PURE__ */ new Set();
 	for (let i = 0; i < rawNodes.length; i++) {
 		const item = rawNodes[i];
-		if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+		if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error(`Invalid backup: item ${i + 1} is not an object.`);
 		const n = item;
-		if (typeof n.id !== "string" || !n.id) continue;
-		const type = n.type === "folder" || n.type === "bookmark" || n.type === "separator" ? n.type : "bookmark";
+		if (typeof n.id !== "string" || !n.id || n.id.length > MAX_ID_LENGTH || n.id === "__root__") throw new Error(`Invalid backup: item ${i + 1} has an invalid ID.`);
+		if (ids.has(n.id)) throw new Error(`Invalid backup: duplicate item ID "${n.id}".`);
+		ids.add(n.id);
+		if (n.type !== "folder" && n.type !== "bookmark" && n.type !== "separator") throw new Error(`Invalid backup: item "${n.id}" has an unsupported type.`);
+		if (n.parentId !== void 0 && n.parentId !== null && typeof n.parentId !== "string") throw new Error(`Invalid backup: item "${n.id}" has an invalid parent ID.`);
+		if (typeof n.title === "string" && n.title.length > MAX_TITLE_LENGTH) throw new Error(`Invalid backup: title for item "${n.id}" is too long.`);
+		if (typeof n.url === "string" && n.url.length > MAX_URL_LENGTH) throw new Error(`Invalid backup: URL for item "${n.id}" is too long.`);
+		if (typeof n.description === "string" && n.description.length > MAX_DESCRIPTION_LENGTH) throw new Error(`Invalid backup: description for item "${n.id}" is too long.`);
 		const node = {
 			id: n.id,
 			parentId: typeof n.parentId === "string" && n.parentId ? n.parentId : null,
 			order: typeof n.order === "number" && Number.isFinite(n.order) ? n.order : i,
-			type,
+			type: n.type,
 			title: typeof n.title === "string" ? n.title : ""
 		};
 		if (typeof n.url === "string") node.url = n.url;
@@ -651,6 +664,28 @@ function sanitizeBackupNodes(rawNodes) {
 		}
 		valid.push(node);
 	}
+	const nodeById = new Map(valid.map((node) => [node.id, node]));
+	for (const node of valid) {
+		if (!node.parentId || node.parentId === "__root__") continue;
+		const parent = nodeById.get(node.parentId);
+		if (!parent) throw new Error(`Invalid backup: parent "${node.parentId}" for item "${node.id}" does not exist.`);
+		if (parent.type !== "folder") throw new Error(`Invalid backup: parent "${node.parentId}" for item "${node.id}" is not a folder.`);
+	}
+	const state = /* @__PURE__ */ new Map();
+	for (const node of valid) {
+		if (state.get(node.id) === 2) continue;
+		const path = [];
+		let current = node.id;
+		while (current && current !== "__root__") {
+			const currentState = state.get(current) ?? 0;
+			if (currentState === 2) break;
+			if (currentState === 1) throw new Error(`Invalid backup: circular folder relationship detected at "${current}".`);
+			state.set(current, 1);
+			path.push(current);
+			current = nodeById.get(current)?.parentId ?? null;
+		}
+		for (const id of path) state.set(id, 2);
+	}
 	return valid;
 }
 function sanitizeBackupIcons(rawIcons) {
@@ -670,14 +705,14 @@ function makeId(counter) {
 	return `bm_${Date.now().toString(36)}_${counter.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 function hashDataUri(str) {
-	let h1 = 2166136261;
-	let h2 = 2654435769;
+	let h1 = 0x811c9dc5;
+	let h2 = 0x9e3779b9;
 	for (let i = 0; i < str.length; i++) {
 		const c = str.charCodeAt(i);
 		h1 ^= c;
 		h1 = Math.imul(h1, 16777619);
 		h2 ^= c + ((i & 255) << 3);
-		h2 = Math.imul(h2, 2246822507);
+		h2 = Math.imul(h2, 0x85ebca6b);
 	}
 	return `${(h1 >>> 0).toString(36)}_${(h2 >>> 0).toString(36)}_${str.length.toString(36)}`;
 }
@@ -1018,7 +1053,7 @@ function chromeTimestampToUnix(ts) {
 	if (!ts) return void 0;
 	const num = Number(ts);
 	if (!Number.isFinite(num) || num <= 0) return void 0;
-	const unix = Math.floor(num / 1e6 - 11644473600);
+	const unix = Math.floor(num / 1e6 - 0x2b6109100);
 	return unix > 0 ? unix : void 0;
 }
 function parseChromiumJson(jsonText) {
@@ -1028,8 +1063,24 @@ function parseChromiumJson(jsonText) {
 	let idCounter = 1;
 	let bookmarksCount = 0;
 	let foldersCount = 0;
+	let skippedDepthCount = 0;
+	const countSubtreeNodes = (root) => {
+		const stack = [root];
+		let count = 0;
+		while (stack.length > 0) {
+			const current = stack.pop();
+			count += 1;
+			if (Array.isArray(current.children)) {
+				for (const child of current.children) if (child && typeof child === "object") stack.push(child);
+			}
+		}
+		return count;
+	};
 	const walk = (item, parentId, order, depth, role) => {
-		if (depth > MAX_FOLDER_DEPTH) return;
+		if (depth > MAX_FOLDER_DEPTH) {
+			skippedDepthCount += countSubtreeNodes(item);
+			return;
+		}
 		const id = makeId(idCounter++);
 		if (item.type === "folder" || item.children) {
 			const folder = {
@@ -1085,7 +1136,12 @@ function parseChromiumJson(jsonText) {
 				messageRu: "Распознан внутренний JSON-файл закладок Chromium (Bookmarks). Преобразован в структуру приложения.",
 				messageEn: "Detected internal Chromium Bookmarks JSON file. Converted into vault structure.",
 				count: 1
-			}],
+			}, ...skippedDepthCount > 0 ? [{
+				code: "DEPTH_LIMIT",
+				messageRu: `Из-за ограничения глубины вложенности ${MAX_FOLDER_DEPTH} пропущено элементов.`,
+				messageEn: `Items were skipped because the maximum folder depth is ${MAX_FOLDER_DEPTH}.`,
+				count: skippedDepthCount
+			}] : []],
 			durationMs: Math.round(performance.now() - t0)
 		}
 	};
@@ -1278,9 +1334,30 @@ function serializeNetscapeHtml(requestId, nodes, icons, target, options) {
 	const total = nodes.length || 1;
 	let pendingSeparatorPrefix = "";
 	const seenExportUrls = /* @__PURE__ */ new Set();
+	let skippedElements = 0;
+	const countSkippedDescendants = (parentId) => {
+		const stack = [...childrenMap.get(parentId) || []];
+		const seen = /* @__PURE__ */ new Set();
+		let count = 0;
+		while (stack.length > 0) {
+			const node = stack.pop();
+			if (seen.has(node.id)) continue;
+			seen.add(node.id);
+			count += 1;
+			if (node.type === "folder") {
+				const childNodes = childrenMap.get(node.id);
+				if (childNodes) stack.push(...childNodes);
+			}
+		}
+		return count;
+	};
 	const visitedFolders = /* @__PURE__ */ new Set();
 	const emitFolder = (parentId, depth) => {
-		if (depth > MAX_FOLDER_DEPTH || visitedFolders.has(parentId)) return;
+		if (depth > MAX_FOLDER_DEPTH) {
+			skippedElements += countSkippedDescendants(parentId);
+			return;
+		}
+		if (visitedFolders.has(parentId)) return;
 		visitedFolders.add(parentId);
 		const indent = "    ".repeat(depth);
 		const list = childrenMap.get(parentId);
@@ -1352,7 +1429,10 @@ function serializeNetscapeHtml(requestId, nodes, icons, target, options) {
 	};
 	emitFolder(ROOT_ID, 1);
 	chunks.push("</DL><p>\n");
-	return chunks.join("");
+	return {
+		html: chunks.join(""),
+		skippedElements
+	};
 }
 workerSelf.onmessage = async (e) => {
 	const req = e.data;
@@ -1362,6 +1442,7 @@ workerSelf.onmessage = async (e) => {
 			if (rawText.trimStart().startsWith("{")) {
 				const obj = JSON.parse(rawText);
 				if (obj.format === "markvault-backup" && Array.isArray(obj.nodes)) {
+					if (obj.version !== 1) throw new Error(`Unsupported backup version: ${String(obj.version)}.`);
 					const safeNodes = sanitizeBackupNodes(obj.nodes);
 					const safeIcons = sanitizeBackupIcons(obj.icons);
 					const safeSettings = obj.settings ? sanitizeSettings(obj.settings) : void 0;
@@ -1418,11 +1499,12 @@ workerSelf.onmessage = async (e) => {
 			return;
 		}
 		if (req.action === "SERIALIZE_EXPORT") {
-			const html = serializeNetscapeHtml(req.requestId, req.nodes, req.icons, req.target, req.options);
+			const result = serializeNetscapeHtml(req.requestId, req.nodes, req.icons, req.target, req.options);
 			workerSelf.postMessage({
 				requestId: req.requestId,
 				type: "EXPORT_RESULT",
-				html
+				html: result.html,
+				skippedElements: result.skippedElements
 			});
 			return;
 		}

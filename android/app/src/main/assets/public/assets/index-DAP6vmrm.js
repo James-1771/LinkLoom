@@ -7,12 +7,14 @@ var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __commonJSMin = (cb, mod) => () => (mod || (cb((mod = { exports: {} }).exports, mod, mod.exports), cb = null), mod.exports);
 var __copyProps = (to, from, except, desc) => {
-	if (from && typeof from === "object" || typeof from === "function") for (var keys = __getOwnPropNames(from), i = 0, n = keys.length, key; i < n; i++) {
-		key = keys[i];
-		if (!__hasOwnProp.call(to, key) && key !== except) __defProp(to, key, {
-			get: ((k) => from[k]).bind(null, key),
-			enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable
-		});
+	if (from && typeof from === "object" || typeof from === "function") {
+		for (let key of __getOwnPropNames(from)) if (!__hasOwnProp.call(to, key) && key !== except) {
+			desc = __getOwnPropDesc(from, key);
+			__defProp(to, key, {
+				get: desc && desc.get && !desc.configurable ? desc.get : () => from[key],
+				enumerable: !desc || desc.enumerable
+			});
+		}
 	}
 	return to;
 };
@@ -271,7 +273,7 @@ var require_scheduler_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 				timeout = 250;
 				break;
 			case 5:
-				timeout = 1073741823;
+				timeout = 0x3fffffff;
 				break;
 			case 4:
 				timeout = 1e4;
@@ -470,7 +472,7 @@ var require_react_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	}
 	function lazyInitializer(payload) {
 		if (-1 === payload._status) {
-			var ctor = payload._result, thenable = ctor();
+			var thenable = (0, payload._result)();
 			thenable.then(function(moduleObject) {
 				if (0 === payload._status || -1 === payload._status) payload._status = 1, payload._result = moduleObject, void 0 === thenable.status && (thenable.status = "fulfilled", thenable.value = moduleObject);
 			}, function(error) {
@@ -1375,10 +1377,10 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 			case 16777216:
 			case 33554432: return lanes & 62914560;
 			case 67108864: return 67108864;
-			case 134217728: return 134217728;
+			case 0x8000000: return 0x8000000;
 			case 268435456: return 268435456;
 			case 536870912: return 536870912;
-			case 1073741824: return 0;
+			case 0x40000000: return 0;
 			default: return lanes;
 		}
 	}
@@ -1387,7 +1389,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		if (0 === pendingLanes) return 0;
 		var nextLanes = 0, suspendedLanes = root.suspendedLanes, pingedLanes = root.pingedLanes;
 		root = root.warmLanes;
-		var nonIdlePendingLanes = pendingLanes & 134217727;
+		var nonIdlePendingLanes = pendingLanes & 0x7ffffff;
 		0 !== nonIdlePendingLanes ? (pendingLanes = nonIdlePendingLanes & ~suspendedLanes, 0 !== pendingLanes ? nextLanes = getHighestPriorityLanes(pendingLanes) : (pingedLanes &= nonIdlePendingLanes, 0 !== pingedLanes ? nextLanes = getHighestPriorityLanes(pingedLanes) : rootHasPendingCommit || (rootHasPendingCommit = nonIdlePendingLanes & ~root, 0 !== rootHasPendingCommit && (nextLanes = getHighestPriorityLanes(rootHasPendingCommit))))) : (nonIdlePendingLanes = pendingLanes & ~suspendedLanes, 0 !== nonIdlePendingLanes ? nextLanes = getHighestPriorityLanes(nonIdlePendingLanes) : 0 !== pingedLanes ? nextLanes = getHighestPriorityLanes(pingedLanes) : rootHasPendingCommit || (rootHasPendingCommit = pendingLanes & ~root, 0 !== rootHasPendingCommit && (nextLanes = getHighestPriorityLanes(rootHasPendingCommit))));
 		return 0 === nextLanes ? 0 : 0 !== wipLanes && wipLanes !== nextLanes && 0 === (wipLanes & suspendedLanes) && (suspendedLanes = nextLanes & -nextLanes, rootHasPendingCommit = wipLanes & -wipLanes, suspendedLanes >= rootHasPendingCommit || 32 === suspendedLanes && 0 !== (rootHasPendingCommit & 4194048)) ? wipLanes : nextLanes;
 	}
@@ -1433,10 +1435,10 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 			case 16777216:
 			case 33554432: return -1;
 			case 67108864:
-			case 134217728:
+			case 0x8000000:
 			case 268435456:
 			case 536870912:
-			case 1073741824: return -1;
+			case 0x40000000: return -1;
 			default: return -1;
 		}
 	}
@@ -1484,7 +1486,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		root.suspendedLanes &= ~spawnedLane;
 		var spawnedLaneIndex = 31 - clz32(spawnedLane);
 		root.entangledLanes |= spawnedLane;
-		root.entanglements[spawnedLaneIndex] = root.entanglements[spawnedLaneIndex] | 1073741824 | entangledLanes & 261930;
+		root.entanglements[spawnedLaneIndex] = root.entanglements[spawnedLaneIndex] | 0x40000000 | entangledLanes & 261930;
 	}
 	function markRootEntangled(root, entangledLanes) {
 		var rootEntangledLanes = root.entangledLanes |= entangledLanes;
@@ -1531,7 +1533,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 				lane = 128;
 				break;
 			case 268435456:
-				lane = 134217728;
+				lane = 0x8000000;
 				break;
 			default: lane = 0;
 		}
@@ -1539,7 +1541,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	}
 	function lanesToEventPriority(lanes) {
 		lanes &= -lanes;
-		return 2 < lanes ? 8 < lanes ? 0 !== (lanes & 134217727) ? 32 : 268435456 : 8 : 2;
+		return 2 < lanes ? 8 < lanes ? 0 !== (lanes & 0x7ffffff) ? 32 : 268435456 : 8 : 2;
 	}
 	function resolveUpdatePriority() {
 		var updatePriority = ReactDOMSharedInternals.p;
@@ -2667,7 +2669,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	function createWorkInProgress(current, pendingProps) {
 		var workInProgress = current.alternate;
 		null === workInProgress ? (workInProgress = createFiberImplClass(current.tag, pendingProps, current.key, current.mode), workInProgress.elementType = current.elementType, workInProgress.type = current.type, workInProgress.stateNode = current.stateNode, workInProgress.alternate = current, current.alternate = workInProgress) : (workInProgress.pendingProps = pendingProps, workInProgress.type = current.type, workInProgress.flags = 0, workInProgress.subtreeFlags = 0, workInProgress.deletions = null);
-		workInProgress.flags = current.flags & 1206910976;
+		workInProgress.flags = current.flags & 0x47f00000;
 		workInProgress.childLanes = current.childLanes;
 		workInProgress.lanes = current.lanes;
 		workInProgress.child = current.child;
@@ -2686,7 +2688,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		return workInProgress;
 	}
 	function resetWorkInProgress(workInProgress, renderLanes) {
-		workInProgress.flags &= 1206910978;
+		workInProgress.flags &= 0x47f00002;
 		var current = workInProgress.alternate;
 		null === current ? (workInProgress.childLanes = 0, workInProgress.lanes = renderLanes, workInProgress.child = null, workInProgress.subtreeFlags = 0, workInProgress.memoizedProps = null, workInProgress.memoizedState = null, workInProgress.updateQueue = null, workInProgress.dependencies = null, workInProgress.stateNode = null) : (workInProgress.childLanes = current.childLanes, workInProgress.lanes = current.lanes, workInProgress.child = current.child, workInProgress.subtreeFlags = 0, workInProgress.deletions = null, workInProgress.memoizedProps = current.memoizedProps, workInProgress.memoizedState = current.memoizedState, workInProgress.updateQueue = current.updateQueue, workInProgress.type = current.type, renderLanes = current.dependencies, workInProgress.dependencies = null === renderLanes ? null : {
 			lanes: renderLanes.lanes,
@@ -3258,8 +3260,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	}
 	function resolveLazy(lazyType) {
 		try {
-			var init = lazyType._init;
-			return init(lazyType._payload);
+			return (0, lazyType._init)(lazyType._payload);
 		} catch (x) {
 			if (null !== x && "object" === typeof x && "function" === typeof x.then) throw suspendedThenable = x, SuspenseException;
 			throw x;
@@ -3319,11 +3320,11 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 			if (!shouldTrackSideEffects) return newFiber.flags |= 1048576, lastPlacedIndex;
 			newIndex = newFiber.alternate;
 			if (null !== newIndex) return newIndex = newIndex.index, newIndex < lastPlacedIndex ? (newFiber.flags |= 2, lastPlacedIndex) : newIndex;
-			newFiber.flags |= 134217730;
+			newFiber.flags |= 0x8000002;
 			return lastPlacedIndex;
 		}
 		function placeSingleChild(newFiber) {
-			shouldTrackSideEffects && null === newFiber.alternate && (newFiber.flags |= 134217730);
+			shouldTrackSideEffects && null === newFiber.alternate && (newFiber.flags |= 0x8000002);
 			return newFiber;
 		}
 		function updateTextNode(returnFiber, current, textContent, lanes) {
@@ -4438,7 +4439,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		return prevState;
 	}
 	function mountDeferredValueImpl(hook, value, initialValue) {
-		if (void 0 === initialValue || 0 !== (renderLanes & 1073741824) && 0 === (workInProgressRootRenderLanes & 261930)) return hook.memoizedState = value;
+		if (void 0 === initialValue || 0 !== (renderLanes & 0x40000000) && 0 === (workInProgressRootRenderLanes & 261930)) return hook.memoizedState = value;
 		hook.memoizedState = initialValue;
 		hook = requestDeferredLane();
 		currentlyRenderingFiber.lanes |= hook;
@@ -4448,7 +4449,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	function updateDeferredValueImpl(hook, prevValue, value, initialValue) {
 		if (objectIs(value, prevValue)) return value;
 		if (null !== currentTreeHiddenStackCursor.current) return hook = mountDeferredValueImpl(hook, value, initialValue), objectIs(hook, prevValue) || (didReceiveUpdate = !0), hook;
-		if (0 === (renderLanes & 106) || 0 !== (renderLanes & 1073741824) && 0 === (workInProgressRootRenderLanes & 261930)) return didReceiveUpdate = !0, hook.memoizedState = value;
+		if (0 === (renderLanes & 106) || 0 !== (renderLanes & 0x40000000) && 0 === (workInProgressRootRenderLanes & 261930)) return didReceiveUpdate = !0, hook.memoizedState = value;
 		hook = requestDeferredLane();
 		currentlyRenderingFiber.lanes |= hook;
 		workInProgressRootSkippedLanes |= hook;
@@ -4479,8 +4480,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	function noop() {}
 	function startHostTransition(formFiber, pendingState, action, formData) {
 		if (5 !== formFiber.tag) throw Error(formatProdErrorMessage(476));
-		var queue = ensureFormComponentIsStateful(formFiber).queue;
-		startTransition(formFiber, queue, pendingState, sharedNotPendingObject, null === action ? noop : function() {
+		startTransition(formFiber, ensureFormComponentIsStateful(formFiber).queue, pendingState, sharedNotPendingObject, null === action ? noop : function() {
 			requestFormReset$1(formFiber);
 			return action(formData);
 		});
@@ -4935,8 +4935,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	}
 	function logUncaughtError(root, errorInfo) {
 		try {
-			var onUncaughtError = root.onUncaughtError;
-			onUncaughtError(errorInfo.value, { componentStack: errorInfo.stack });
+			(0, root.onUncaughtError)(errorInfo.value, { componentStack: errorInfo.stack });
 		} catch (e$78) {
 			setTimeout(function() {
 				throw e$78;
@@ -4945,8 +4944,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	}
 	function logCaughtError(root, boundary, errorInfo) {
 		try {
-			var onCaughtError = root.onCaughtError;
-			onCaughtError(errorInfo.value, {
+			(0, root.onCaughtError)(errorInfo.value, {
 				componentStack: errorInfo.stack,
 				errorBoundary: 1 === boundary.tag ? boundary.stateNode : null
 			});
@@ -5195,7 +5193,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 					renderDidSuspendDelayIfPossible();
 				}
 				workInProgress = retryActivityComponentWithoutHydrating(current, workInProgress, renderLanes);
-			} else current = prevState.treeContext, nextHydratableInstance = getNextHydratable(dehydrated.nextSibling), hydrationParentFiber = workInProgress, isHydrating = !0, hydrationErrors = null, rootOrSingletonContext = !1, null !== current && restoreSuspendedTreeContext(workInProgress, current), workInProgress = mountActivityChildren(workInProgress, nextProps), workInProgress.flags |= 134221824;
+			} else current = prevState.treeContext, nextHydratableInstance = getNextHydratable(dehydrated.nextSibling), hydrationParentFiber = workInProgress, isHydrating = !0, hydrationErrors = null, rootOrSingletonContext = !1, null !== current && restoreSuspendedTreeContext(workInProgress, current), workInProgress = mountActivityChildren(workInProgress, nextProps), workInProgress.flags |= 0x8001000;
 			return workInProgress;
 		}
 		current = createWorkInProgress(current.child, {
@@ -5367,7 +5365,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		if (showFallback) return reuseSuspenseHandlerOnStack(), showFallback = nextProps.fallback, didSuspend = workInProgress.mode, prevState = current.child, dehydrated$96 = prevState.sibling, nextProps = createWorkInProgress(prevState, {
 			mode: "hidden",
 			children: nextProps.children
-		}), nextProps.subtreeFlags = prevState.subtreeFlags & 1206910976, null !== dehydrated$96 ? showFallback = createWorkInProgress(dehydrated$96, showFallback) : (showFallback = createFiberFromFragment(showFallback, didSuspend, renderLanes, null), showFallback.flags |= 2), showFallback.return = workInProgress, nextProps.return = workInProgress, nextProps.sibling = showFallback, workInProgress.child = nextProps, bailoutOffscreenComponent(null, nextProps), nextProps = workInProgress.child, showFallback = current.child.memoizedState, null === showFallback ? showFallback = mountSuspenseOffscreenState(renderLanes) : (didSuspend = showFallback.cachePool, null !== didSuspend ? (prevState = CacheContext._currentValue, didSuspend = didSuspend.parent !== prevState ? {
+		}), nextProps.subtreeFlags = prevState.subtreeFlags & 0x47f00000, null !== dehydrated$96 ? showFallback = createWorkInProgress(dehydrated$96, showFallback) : (showFallback = createFiberFromFragment(showFallback, didSuspend, renderLanes, null), showFallback.flags |= 2), showFallback.return = workInProgress, nextProps.return = workInProgress, nextProps.sibling = showFallback, workInProgress.child = nextProps, bailoutOffscreenComponent(null, nextProps), nextProps = workInProgress.child, showFallback = current.child.memoizedState, null === showFallback ? showFallback = mountSuspenseOffscreenState(renderLanes) : (didSuspend = showFallback.cachePool, null !== didSuspend ? (prevState = CacheContext._currentValue, didSuspend = didSuspend.parent !== prevState ? {
 			parent: prevState,
 			pool: prevState
 		} : didSuspend) : didSuspend = getSuspendedCache(), showFallback = {
@@ -5462,7 +5460,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		rootOrSingletonContext = !1;
 		null !== current && restoreSuspendedTreeContext(workInProgress, current);
 		workInProgress = mountSuspensePrimaryChildren(workInProgress, nextProps.children);
-		workInProgress.flags |= 134221824;
+		workInProgress.flags |= 0x8001000;
 		return workInProgress;
 	}
 	function scheduleSuspenseWorkOnFiber(fiber, renderLanes, propagationRoot) {
@@ -5718,7 +5716,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 						hydrationErrors = null;
 						rootOrSingletonContext = !0;
 						renderLanes = mountChildFibers(workInProgress, null, props, renderLanes);
-						for (workInProgress.child = renderLanes; renderLanes;) renderLanes.flags = renderLanes.flags & -3 | 134221824, renderLanes = renderLanes.sibling;
+						for (workInProgress.child = renderLanes; renderLanes;) renderLanes.flags = renderLanes.flags & -3 | 0x8001000, renderLanes = renderLanes.sibling;
 					}
 					else {
 						resetHydrationState();
@@ -5820,7 +5818,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	}
 	function bubbleProperties(completedWork) {
 		var didBailout = null !== completedWork.alternate && completedWork.alternate.child === completedWork.child, newChildLanes = 0, subtreeFlags = 0;
-		if (didBailout) for (var child$113 = completedWork.child; null !== child$113;) newChildLanes |= child$113.lanes | child$113.childLanes, subtreeFlags |= child$113.subtreeFlags & 1206910976, subtreeFlags |= child$113.flags & 1206910976, child$113.return = completedWork, child$113 = child$113.sibling;
+		if (didBailout) for (var child$113 = completedWork.child; null !== child$113;) newChildLanes |= child$113.lanes | child$113.childLanes, subtreeFlags |= child$113.subtreeFlags & 0x47f00000, subtreeFlags |= child$113.flags & 0x47f00000, child$113.return = completedWork, child$113 = child$113.sibling;
 		else for (child$113 = completedWork.child; null !== child$113;) newChildLanes |= child$113.lanes | child$113.childLanes, subtreeFlags |= child$113.subtreeFlags, subtreeFlags |= child$113.flags, child$113.return = completedWork, child$113 = child$113.sibling;
 		completedWork.subtreeFlags |= subtreeFlags;
 		completedWork.childLanes = newChildLanes;
@@ -7746,7 +7744,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	var workInProgressRootDidIncludeRecursiveRenderUpdate = !1;
 	var globalMostRecentFallbackTime = 0;
 	var globalMostRecentTransitionTime = 0;
-	var workInProgressRootRenderTargetTime = Infinity;
+	var workInProgressRootRenderTargetTime = 1e400;
 	var workInProgressTransitions = null;
 	var legacyErrorBoundariesThatAlreadyFailed = null;
 	var pendingEffectsStatus = 0;
@@ -7988,7 +7986,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	function renderDidSuspendDelayIfPossible() {
 		workInProgressRootExitStatus = 4;
 		workInProgressRootDidSkipSuspendedSiblings || (workInProgressRootRenderLanes & 4194048) !== workInProgressRootRenderLanes && null !== suspenseHandlerStackCursor.current || (workInProgressRootIsPrerendering = !0);
-		0 === (workInProgressRootSkippedLanes & 134217727) && 0 === (workInProgressRootInterleavedUpdatedLanes & 134217727) || null === workInProgressRoot || markRootSuspended(workInProgressRoot, workInProgressRootRenderLanes, workInProgressDeferredLane, !1);
+		0 === (workInProgressRootSkippedLanes & 0x7ffffff) && 0 === (workInProgressRootInterleavedUpdatedLanes & 0x7ffffff) || null === workInProgressRoot || markRootSuspended(workInProgressRoot, workInProgressRootRenderLanes, workInProgressDeferredLane, !1);
 	}
 	function renderRootSync(root, lanes, shouldYieldForPrerendering) {
 		var prevExecutionContext = executionContext;
@@ -8274,10 +8272,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 		shouldStartViewTransition ? pendingViewTransition = startViewTransition(suspendedState, root.containerInfo, pendingTransitionTypes, flushMutationEffects, flushLayoutEffects, flushAfterMutationEffects, flushSpawnedWork, flushPassiveEffects, reportViewTransitionError, null, null) : (flushMutationEffects(), flushLayoutEffects(), flushSpawnedWork());
 	}
 	function reportViewTransitionError(error) {
-		if (0 !== pendingEffectsStatus) {
-			var onRecoverableError = pendingEffectsRoot.onRecoverableError;
-			onRecoverableError(error, { componentStack: null });
-		}
+		if (0 !== pendingEffectsStatus) (0, pendingEffectsRoot.onRecoverableError)(error, { componentStack: null });
 	}
 	function flushAfterMutationEffects() {
 		3 === pendingEffectsStatus && (pendingEffectsStatus = 0, commitAfterMutationEffectsOnFiber(pendingFinishedWork, pendingEffectsRoot), pendingEffectsStatus = 4);
@@ -8539,7 +8534,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 							var suspendedLanes = root$190.suspendedLanes, pingedLanes = root$190.pingedLanes;
 							JSCompiler_inline_result = (1 << 31 - clz32(42 | syncTransitionLanes) + 1) - 1;
 							JSCompiler_inline_result &= pendingLanes & ~(suspendedLanes & ~pingedLanes);
-							JSCompiler_inline_result = JSCompiler_inline_result & 201326741 ? JSCompiler_inline_result & 201326741 | 1 : JSCompiler_inline_result ? JSCompiler_inline_result | 2 : 0;
+							JSCompiler_inline_result = JSCompiler_inline_result & 0xc000095 ? JSCompiler_inline_result & 0xc000095 | 1 : JSCompiler_inline_result ? JSCompiler_inline_result | 2 : 0;
 						}
 						0 !== JSCompiler_inline_result && (didPerformSomeWork = !0, performSyncWorkOnRoot(root$190, JSCompiler_inline_result));
 					} else JSCompiler_inline_result = workInProgressRootRenderLanes, JSCompiler_inline_result = getNextLanes(root$190, root$190 === workInProgressRoot ? JSCompiler_inline_result : 0, null !== root$190.cancelPendingCommit || -1 !== root$190.timeoutHandle), 0 === (JSCompiler_inline_result & 3) || checkIfRootIsPrerendering(root$190, JSCompiler_inline_result) || (didPerformSomeWork = !0, performSyncWorkOnRoot(root$190, JSCompiler_inline_result));
@@ -11371,8 +11366,7 @@ var require_react_dom_client_production = /* @__PURE__ */ __commonJSMin(((export
 	ReactDOMHydrationRoot.prototype.render = ReactDOMRoot.prototype.render = function(children) {
 		var root = this._internalRoot;
 		if (null === root) throw Error(formatProdErrorMessage(409));
-		var current = root.current;
-		updateContainerImpl(current, requestUpdateLane(), children, root, null, null);
+		updateContainerImpl(root.current, requestUpdateLane(), children, root, null, null);
 	};
 	ReactDOMHydrationRoot.prototype.unmount = ReactDOMRoot.prototype.unmount = function() {
 		var root = this._internalRoot;
@@ -11451,7 +11445,7 @@ var require_client = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_dom_client_production();
 }));
 // node_modules/@capacitor/core/dist/index.js
-var import_react = /* @__PURE__ */ __toESM(require_react());
+var import_react$1 = /* @__PURE__ */ __toESM(require_react()), import_react = /* @__PURE__ */ __toESM(require_react(), 1);
 var import_client = require_client();
 /*! Capacitor: https://capacitorjs.com/ - MIT License */
 var ExceptionCode;
@@ -12005,7 +11999,7 @@ var defaultAttributes = {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
-var Icon = (0, import_react.forwardRef)(({ color = "currentColor", size = 24, strokeWidth = 2, absoluteStrokeWidth, className = "", children, iconNode, ...rest }, ref) => (0, import_react.createElement)("svg", {
+var Icon = import_react$1.forwardRef(({ color = "currentColor", size = 24, strokeWidth = 2, absoluteStrokeWidth, className = "", children, iconNode, ...rest }, ref) => import_react$1.createElement("svg", {
 	ref,
 	...defaultAttributes,
 	width: size,
@@ -12015,7 +12009,7 @@ var Icon = (0, import_react.forwardRef)(({ color = "currentColor", size = 24, st
 	className: mergeClasses("lucide", className),
 	...!children && !hasA11yProp(rest) && { "aria-hidden": "true" },
 	...rest
-}, [...iconNode.map(([tag, attrs]) => (0, import_react.createElement)(tag, attrs)), ...Array.isArray(children) ? children : [children]]));
+}, [...iconNode.map(([tag, attrs]) => import_react$1.createElement(tag, attrs)), ...Array.isArray(children) ? children : [children]]));
 // node_modules/lucide-react/dist/esm/createLucideIcon.js
 /**
 * @license lucide-react v0.546.0 - ISC
@@ -12024,7 +12018,7 @@ var Icon = (0, import_react.forwardRef)(({ color = "currentColor", size = 24, st
 * See the LICENSE file in the root directory of this source tree.
 */
 var createLucideIcon = (iconName, iconNode) => {
-	const Component = (0, import_react.forwardRef)(({ className, ...props }, ref) => (0, import_react.createElement)(Icon, {
+	const Component = import_react$1.forwardRef(({ className, ...props }, ref) => import_react$1.createElement(Icon, {
 		ref,
 		iconNode,
 		className: mergeClasses(`lucide-${toKebabCase(toPascalCase(iconName))}`, `lucide-${iconName}`, className),
@@ -13694,7 +13688,6 @@ function findDuplicateBookmarksByUrl(nodes, rawUrl, excludeNodeId) {
 */
 var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
 	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
-	var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
 	function jsxProd(type, config, maybeKey) {
 		var key = null;
 		void 0 !== maybeKey && (key = "" + maybeKey);
@@ -13712,7 +13705,7 @@ var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((expor
 			props: maybeKey
 		};
 	}
-	exports.Fragment = REACT_FRAGMENT_TYPE;
+	exports.Fragment = Symbol.for("react.fragment");
 	exports.jsx = jsxProd;
 	exports.jsxs = jsxProd;
 }));
@@ -13721,15 +13714,15 @@ var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_jsx_runtime_production();
 })))();
 var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefill = null, defaultPosition = "below-selected", nodes, index, lang, onClose, onSubmit }) => {
-	const [type, setType] = (0, import_react.useState)(initialType);
-	const [title, setTitle] = (0, import_react.useState)("");
-	const [url, setUrl] = (0, import_react.useState)("https://");
-	const [tagsText, setTagsText] = (0, import_react.useState)("");
-	const [keyword, setKeyword] = (0, import_react.useState)("");
-	const [description, setDescription] = (0, import_react.useState)("");
-	const [iconUri, setIconUri] = (0, import_react.useState)("");
-	const [position, setPosition] = (0, import_react.useState)(defaultPosition);
-	(0, import_react.useEffect)(() => {
+	const [type, setType] = import_react.useState(initialType);
+	const [title, setTitle] = import_react.useState("");
+	const [url, setUrl] = import_react.useState("https://");
+	const [tagsText, setTagsText] = import_react.useState("");
+	const [keyword, setKeyword] = import_react.useState("");
+	const [description, setDescription] = import_react.useState("");
+	const [iconUri, setIconUri] = import_react.useState("");
+	const [position, setPosition] = import_react.useState(defaultPosition);
+	import_react.useEffect(() => {
 		if (!isOpen) return;
 		if (mode === "edit" && editingNode) {
 			setType(editingNode.type);
@@ -13758,8 +13751,8 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 		prefill,
 		defaultPosition
 	]);
-	const deferredUrl = (0, import_react.useDeferredValue)(url);
-	const duplicateMatches = (0, import_react.useMemo)(() => {
+	const deferredUrl = import_react.useDeferredValue(url);
+	const duplicateMatches = import_react.useMemo(() => {
 		if (!isOpen || type !== "bookmark" || !nodes || nodes.length === 0) return [];
 		const excludeId = mode === "edit" ? editingNode?.id : void 0;
 		return findDuplicateBookmarksByUrl(nodes, deferredUrl, excludeId);
@@ -13771,7 +13764,7 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 		mode,
 		editingNode?.id
 	]);
-	const duplicateFolderSummary = (0, import_react.useMemo)(() => {
+	const duplicateFolderSummary = import_react.useMemo(() => {
 		if (duplicateMatches.length === 0 || !index) return "";
 		const rootLabel = formatT(lang, "allBookmarks");
 		const uniquePaths = [];
@@ -13805,10 +13798,10 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 			position
 		});
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("form", {
 			onSubmit: handleSubmit,
 			onClick: (e) => e.stopPropagation(),
 			className: "flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
@@ -13818,24 +13811,24 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 				color: "var(--text-main)"
 			},
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-center justify-between gap-2 border-b px-4 py-3",
 					style: { borderColor: "var(--border-subtle)" },
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 						className: "text-base font-bold",
 						children: mode === "edit" ? formatT(lang, "edit") : formatT(lang, "addItem")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: onClose,
 						className: "flex h-11 w-11 items-center justify-center rounded-xl",
 						style: { color: "var(--text-muted)" },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex-1 space-y-3 overflow-y-auto p-4 text-sm",
 					children: [
-						mode === "add" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						mode === "add" && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "grid grid-cols-3 gap-2",
 							children: [
 								{
@@ -13856,7 +13849,7 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 							].map((opt) => {
 								const active = type === opt.id;
 								const Icon = opt.icon;
-								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									onClick: () => setType(opt.id),
 									className: "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition-colors",
@@ -13865,24 +13858,24 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 										borderColor: active ? "var(--accent)" : "var(--border-subtle)",
 										color: active ? "var(--accent)" : "var(--text-main)"
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: opt.label })]
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Icon, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: opt.label })]
 								}, opt.id);
 							})
 						}),
-						mode === "add" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						mode === "add" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "rounded-xl border p-3",
 							style: {
 								backgroundColor: "var(--bg-surface)",
 								borderColor: "var(--border-subtle)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "mb-1.5 text-xs font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "insertPositionLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "grid grid-cols-1 gap-1.5 sm:grid-cols-2",
 								children: [
-									anchorNode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									anchorNode && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "button",
 										onClick: () => setPosition("below-selected"),
 										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
@@ -13890,7 +13883,7 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 											backgroundColor: position === "below-selected" ? "var(--accent-soft)" : "var(--bg-elevated)",
 											borderColor: position === "below-selected" ? "var(--accent)" : "var(--border-subtle)"
 										},
-										children: [formatT(lang, "posBelowSelected"), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										children: [formatT(lang, "posBelowSelected"), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: "truncate text-[10px]",
 											style: { color: "var(--text-muted)" },
 											children: [
@@ -13900,7 +13893,7 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 											]
 										})]
 									}),
-									anchorNode?.type === "folder" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									anchorNode?.type === "folder" && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => setPosition("inside-selected-folder"),
 										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
@@ -13910,7 +13903,7 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 										},
 										children: formatT(lang, "posInsideSelected")
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => setPosition("folder-start"),
 										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
@@ -13920,7 +13913,7 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 										},
 										children: formatT(lang, "posFolderStart")
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => setPosition("folder-end"),
 										className: "min-h-[42px] rounded-xl border px-3 py-1.5 text-left text-xs font-medium",
@@ -13933,12 +13926,12 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 								]
 							})]
 						}),
-						type !== "separator" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+						type !== "separator" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 								className: "mb-1 block text-xs font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "titleLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
 								type: "text",
 								required: type === "folder",
 								value: title,
@@ -13950,13 +13943,13 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 									color: "var(--text-main)"
 								}
 							})] }),
-							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+							type === "bookmark" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [
+								/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 									className: "mb-1 block text-xs font-semibold",
 									style: { color: "var(--text-muted)" },
 									children: formatT(lang, "urlLabel")
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 									type: "text",
 									required: true,
 									value: url,
@@ -13968,27 +13961,27 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 										color: "var(--text-main)"
 									}
 								}),
-								duplicateMatches.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								duplicateMatches.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "min-w-0 flex-1 leading-tight",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "block truncate text-[11px] font-bold",
 											children: duplicateMatches.length > 1 ? formatT(lang, "shareDuplicateCount", { n: duplicateMatches.length }) : formatT(lang, "shareDuplicateBadge")
-										}), duplicateFolderSummary && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										}), duplicateFolderSummary && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "block truncate text-[10px] opacity-85",
 											children: duplicateFolderSummary
 										})]
 									})]
 								})
 							] }),
-							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							type === "bookmark" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "grid grid-cols-1 gap-3 sm:grid-cols-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 									className: "mb-1 block text-xs font-semibold",
 									style: { color: "var(--text-muted)" },
 									children: formatT(lang, "tagsLabel")
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
 									type: "text",
 									value: tagsText,
 									onChange: (e) => setTagsText(e.target.value),
@@ -13998,11 +13991,11 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 										borderColor: "var(--border-subtle)",
 										color: "var(--text-main)"
 									}
-								})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 									className: "mb-1 block text-xs font-semibold",
 									style: { color: "var(--text-muted)" },
 									children: formatT(lang, "keywordLabel")
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
 									type: "text",
 									value: keyword,
 									onChange: (e) => setKeyword(e.target.value),
@@ -14014,11 +14007,11 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 									}
 								})] })]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 								className: "mb-1 block text-xs font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "descriptionLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("textarea", {
 								rows: 2,
 								value: description,
 								onChange: (e) => setDescription(e.target.value),
@@ -14029,11 +14022,11 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 									color: "var(--text-main)"
 								}
 							})] }),
-							type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+							type === "bookmark" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 								className: "mb-1 block text-xs font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "iconUriLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
 								type: "text",
 								value: iconUri,
 								onChange: (e) => setIconUri(e.target.value),
@@ -14047,13 +14040,13 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 						] })
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex gap-2 border-t p-3 pb-safe",
 					style: {
 						borderColor: "var(--border-subtle)",
 						backgroundColor: "var(--bg-surface)"
 					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: onClose,
 						className: "min-h-[46px] flex-1 rounded-xl border text-sm font-semibold",
@@ -14062,7 +14055,7 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 							backgroundColor: "var(--bg-elevated)"
 						},
 						children: formatT(lang, "cancel")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "submit",
 						className: "min-h-[46px] flex-1 rounded-xl text-sm font-semibold",
 						style: {
@@ -14078,14 +14071,14 @@ var AddEditModal = ({ isOpen, mode, initialType, editingNode, anchorNode, prefil
 };
 // src/components/BatchEditModal.tsx
 var BatchEditModal = ({ isOpen, selectedCount, lang, onClose, onApplyTags }) => {
-	const [addText, setAddText] = (0, import_react.useState)("");
-	const [removeText, setRemoveText] = (0, import_react.useState)("");
+	const [addText, setAddText] = import_react.useState("");
+	const [removeText, setRemoveText] = import_react.useState("");
 	if (!isOpen) return null;
 	const parseList = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			onClick: (e) => e.stopPropagation(),
 			className: "w-full max-w-md rounded-t-3xl border p-4 pb-safe shadow-2xl sm:rounded-2xl",
 			style: {
@@ -14093,26 +14086,26 @@ var BatchEditModal = ({ isOpen, selectedCount, lang, onClose, onApplyTags }) => 
 				borderColor: "var(--border-strong)",
 				color: "var(--text-main)"
 			},
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "mb-3 flex items-center justify-between",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 					className: "text-base font-bold",
 					children: formatT(lang, "batchEditTitle", { n: selectedCount })
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 					type: "button",
 					onClick: onClose,
 					className: "flex h-10 w-10 items-center justify-center rounded-xl",
 					style: { color: "var(--text-muted)" },
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "space-y-3 text-xs",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 						className: "mb-1 block font-semibold",
 						style: { color: "var(--text-muted)" },
 						children: formatT(lang, "addTagsPlaceholder")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
 						type: "text",
 						value: addText,
 						onChange: (e) => setAddText(e.target.value),
@@ -14122,11 +14115,11 @@ var BatchEditModal = ({ isOpen, selectedCount, lang, onClose, onApplyTags }) => 
 							borderColor: "var(--border-subtle)"
 						}
 					})] }),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 						className: "mb-1 block font-semibold",
 						style: { color: "var(--text-muted)" },
 						children: formatT(lang, "removeTagsPlaceholder")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
 						type: "text",
 						value: removeText,
 						onChange: (e) => setRemoveText(e.target.value),
@@ -14136,7 +14129,7 @@ var BatchEditModal = ({ isOpen, selectedCount, lang, onClose, onApplyTags }) => 
 							borderColor: "var(--border-subtle)"
 						}
 					})] }),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => {
 							onApplyTags(parseList(addText), parseList(removeText));
@@ -14149,7 +14142,7 @@ var BatchEditModal = ({ isOpen, selectedCount, lang, onClose, onApplyTags }) => 
 							backgroundColor: "var(--accent)",
 							color: "var(--accent-fg)"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "applyTags") })]
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Tag, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "applyTags") })]
 					})
 				]
 			})]
@@ -14400,9 +14393,15 @@ async function estimateStorageUsage() {
 async function getAllNodes() {
 	const db = await openDb();
 	return new Promise((resolve, reject) => {
-		const req = db.transaction(STORE_NODES, "readonly").objectStore(STORE_NODES).getAll();
-		req.onsuccess = () => resolve(req.result || []);
-		req.onerror = () => reject(req.error);
+		const tx = db.transaction(STORE_NODES, "readonly");
+		const req = tx.objectStore(STORE_NODES).getAll();
+		let result = [];
+		req.onsuccess = () => {
+			result = req.result || [];
+		};
+		tx.oncomplete = () => resolve(result);
+		tx.onerror = () => reject(tx.error ?? req.error ?? /* @__PURE__ */ new Error("Failed to read bookmarks"));
+		tx.onabort = () => reject(tx.error ?? req.error ?? /* @__PURE__ */ new Error("Bookmark read was aborted"));
 	});
 }
 async function getAllIcons() {
@@ -14448,21 +14447,6 @@ async function putNodesBatch(nodes, onProgress) {
 		if (onProgress) onProgress(Math.min(100, Math.round((i + slice.length) / nodes.length * 100)));
 	}
 }
-async function putIconsBatch(icons) {
-	if (icons.length === 0) return;
-	const db = await openDb();
-	const chunkSize = 1e3;
-	for (let i = 0; i < icons.length; i += chunkSize) {
-		const slice = icons.slice(i, i + chunkSize);
-		await new Promise((resolve, reject) => {
-			const tx = db.transaction(STORE_ICONS, "readwrite");
-			const store = tx.objectStore(STORE_ICONS);
-			for (const icon of slice) store.put(icon);
-			tx.oncomplete = () => resolve();
-			tx.onerror = () => reject(tx.error);
-		});
-	}
-}
 async function deleteNodesBatch(ids) {
 	if (ids.length === 0) return;
 	const db = await openDb();
@@ -14478,18 +14462,70 @@ async function deleteNodesBatch(ids) {
 		});
 	}
 }
-async function replaceAllBookmarkData(nodes, icons, onProgress) {
+async function writeBookmarkDataAtomically(nodes, icons, options) {
 	const db = await openDb();
 	await new Promise((resolve, reject) => {
 		const tx = db.transaction([STORE_NODES, STORE_ICONS], "readwrite");
-		tx.objectStore(STORE_NODES).clear();
-		tx.objectStore(STORE_ICONS).clear();
-		tx.oncomplete = () => resolve();
-		tx.onerror = () => reject(tx.error);
+		const nodeStore = tx.objectStore(STORE_NODES);
+		const iconStore = tx.objectStore(STORE_ICONS);
+		let settled = false;
+		const fail = () => {
+			if (settled) return;
+			settled = true;
+			reject(tx.error ?? /* @__PURE__ */ new Error("IndexedDB transaction failed"));
+		};
+		tx.oncomplete = () => {
+			if (settled) return;
+			settled = true;
+			resolve();
+		};
+		tx.onerror = fail;
+		tx.onabort = fail;
+		if (options.replace) {
+			nodeStore.clear();
+			iconStore.clear();
+		}
+		const total = icons.length + nodes.length;
+		let written = 0;
+		const reportProgress = () => {
+			written += 1;
+			if (options.onProgress && (written % 500 === 0 || written === total)) options.onProgress(total === 0 ? 100 : Math.round(written / total * 100));
+		};
+		try {
+			for (const icon of icons) {
+				iconStore.put(icon);
+				reportProgress();
+			}
+			for (const node of nodes) {
+				nodeStore.put(node);
+				reportProgress();
+			}
+			if (total === 0) options.onProgress?.(100);
+		} catch (error) {
+			try {
+				tx.abort();
+			} catch {}
+			if (!settled) {
+				settled = true;
+				reject(error instanceof Error ? error : new Error(String(error)));
+			}
+		}
 	});
-	await putIconsBatch(icons);
-	await putNodesBatch(nodes, onProgress);
 	requestPersistentStorage();
+}
+/** Replaces nodes and icons in one read-write transaction, so a failed restore rolls back. */
+async function replaceAllBookmarkData(nodes, icons, onProgress) {
+	await writeBookmarkDataAtomically(nodes, icons, {
+		replace: true,
+		onProgress
+	});
+}
+/** Adds imported nodes and icons in one transaction without exposing a partial import. */
+async function appendBookmarkData(nodes, icons, onProgress) {
+	await writeBookmarkDataAtomically(nodes, icons, {
+		replace: false,
+		onProgress
+	});
 }
 async function clearAllBookmarkData() {
 	const db = await openDb();
@@ -14516,12 +14552,15 @@ async function saveSettings(settings) {
 async function loadSettings() {
 	const db = await openDb();
 	return new Promise((resolve, reject) => {
-		const req = db.transaction(STORE_SETTINGS, "readonly").objectStore(STORE_SETTINGS).get("app_settings");
+		const tx = db.transaction(STORE_SETTINGS, "readonly");
+		const req = tx.objectStore(STORE_SETTINGS).get("app_settings");
+		let result = null;
 		req.onsuccess = () => {
-			const row = req.result;
-			resolve(row?.value ?? null);
+			result = req.result?.value ?? null;
 		};
-		req.onerror = () => reject(req.error);
+		tx.oncomplete = () => resolve(result);
+		tx.onerror = () => reject(tx.error ?? req.error ?? /* @__PURE__ */ new Error("Failed to read settings"));
+		tx.onabort = () => reject(tx.error ?? req.error ?? /* @__PURE__ */ new Error("Settings read was aborted"));
 	});
 }
 // src/components/FaviconBadge.tsx
@@ -14575,8 +14614,8 @@ function clearIconMemoryCache() {
 	iconMemoryCache.clear();
 }
 var FaviconBadge = ({ type, iconHash, isSpecialPlace, size = 20 }) => {
-	const [src, setSrc] = (0, import_react.useState)(() => iconHash ? iconMemoryCache.get(iconHash) : void 0);
-	(0, import_react.useEffect)(() => {
+	const [src, setSrc] = import_react.useState(() => iconHash ? iconMemoryCache.get(iconHash) : void 0);
+	import_react.useEffect(() => {
 		if (!iconHash) {
 			setSrc(void 0);
 			return;
@@ -14594,7 +14633,7 @@ var FaviconBadge = ({ type, iconHash, isSpecialPlace, size = 20 }) => {
 			alive = false;
 		};
 	}, [iconHash]);
-	if (type === "folder") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+	if (type === "folder") return /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 		className: "flex shrink-0 items-center justify-center rounded-lg",
 		style: {
 			width: size + 10,
@@ -14602,9 +14641,9 @@ var FaviconBadge = ({ type, iconHash, isSpecialPlace, size = 20 }) => {
 			backgroundColor: "var(--accent-soft)",
 			color: "var(--accent)"
 		},
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Folder, { className: "h-4 w-4" })
+		children: /* @__PURE__ */ import_jsx_runtime.jsx(Folder, { className: "h-4 w-4" })
 	});
-	if (src) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+	if (src) return /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 		className: "flex shrink-0 items-center justify-center overflow-hidden rounded-lg border",
 		style: {
 			width: size + 10,
@@ -14612,7 +14651,7 @@ var FaviconBadge = ({ type, iconHash, isSpecialPlace, size = 20 }) => {
 			borderColor: "var(--border-subtle)",
 			backgroundColor: "var(--bg-elevated)"
 		},
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 			src,
 			alt: "",
 			loading: "lazy",
@@ -14620,7 +14659,7 @@ var FaviconBadge = ({ type, iconHash, isSpecialPlace, size = 20 }) => {
 			onError: () => setSrc(void 0)
 		})
 	});
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 		className: "flex shrink-0 items-center justify-center rounded-lg border",
 		style: {
 			width: size + 10,
@@ -14629,7 +14668,7 @@ var FaviconBadge = ({ type, iconHash, isSpecialPlace, size = 20 }) => {
 			backgroundColor: "var(--bg-surface)",
 			color: "var(--text-muted)"
 		},
-		children: isSpecialPlace ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Globe, { className: "h-3.5 w-3.5" })
+		children: isSpecialPlace ? /* @__PURE__ */ import_jsx_runtime.jsx(Sparkles, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Globe, { className: "h-3.5 w-3.5" })
 	});
 };
 // src/components/BookmarkListTable.tsx
@@ -14652,19 +14691,19 @@ var SORTABLE_COLUMNS = {
 	keyword: "keyword",
 	charset: "charset"
 };
-var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWidths, sortField, sortDirection, anchorId, selectedIds, batchMode, isSearchActive, scrollRestoreKey, scrollRestoreTopRef, scrollContainerRef, isDraggingItem, draggedIds, dragHoverFolderId, dragHoverRowId, dragHoverEdge, onChangeColumnWidth, onToggleSort, onFocusAnchor, onOpenFolder, onOpenBookmarkBrowserMenu, onOpenDetailsMenu, onToggleBatchSelect, onPointerDragStart }) => {
-	const containerRef = (0, import_react.useRef)(null);
-	const setContainerRef = (0, import_react.useCallback)((node) => {
+var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWidths, sortField, sortDirection, anchorId, selectedIds, batchMode, isSearchActive, scrollRestoreKey, scrollRestoreTopRef, scrollContainerRef, isDraggingItem, dragOriginId = null, draggedIds, dragHoverFolderId, dragHoverRowId, dragHoverEdge, onChangeColumnWidth, onToggleSort, onFocusAnchor, onOpenFolder, onOpenBookmarkBrowserMenu, onOpenDetailsMenu, onToggleBatchSelect, onPointerDragStart }) => {
+	const containerRef = import_react.useRef(null);
+	const setContainerRef = import_react.useCallback((node) => {
 		containerRef.current = node;
 		if (scrollContainerRef) scrollContainerRef.current = node;
 	}, [scrollContainerRef]);
-	const [scrollTop, setScrollTop] = (0, import_react.useState)(0);
-	const [containerSize, setContainerSize] = (0, import_react.useState)({
+	const [scrollTop, setScrollTop] = import_react.useState(0);
+	const [containerSize, setContainerSize] = import_react.useState({
 		width: 390,
 		height: 600
 	});
-	const [viewportMinSide, setViewportMinSide] = (0, import_react.useState)(() => typeof window !== "undefined" ? Math.min(window.innerWidth, window.innerHeight) : 390);
-	(0, import_react.useEffect)(() => {
+	const [viewportMinSide, setViewportMinSide] = import_react.useState(() => typeof window !== "undefined" ? Math.min(window.innerWidth, window.innerHeight) : 390);
+	import_react.useEffect(() => {
 		const el = containerRef.current;
 		if (!el) return;
 		const update = () => {
@@ -14684,7 +14723,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		};
 	}, []);
 	const isMultiColumnMode = !(viewportMinSide < 600) && containerSize.width >= 440;
-	const rowHeight = (0, import_react.useMemo)(() => {
+	const rowHeight = import_react.useMemo(() => {
 		return Math.max(isMultiColumnMode ? 44 : 52, Math.round((isMultiColumnMode ? 48 : 58) * uiScale));
 	}, [isMultiColumnMode, uiScale]);
 	const totalHeight = items.length * rowHeight;
@@ -14692,16 +14731,37 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 	const startIdx = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
 	const endIdx = Math.min(items.length, Math.ceil((scrollTop + containerSize.height) / rowHeight) + overscan);
 	const visibleSlice = items.slice(startIdx, endIdx);
-	const resizeStateRef = (0, import_react.useRef)(null);
-	const [resizingCol, setResizingCol] = (0, import_react.useState)(null);
-	const effectiveWidths = (0, import_react.useMemo)(() => {
+	const renderedRows = import_react.useMemo(() => {
+		const rows = visibleSlice.map((node, i) => ({
+			node,
+			actualIdx: startIdx + i
+		}));
+		if (isDraggingItem && dragOriginId) {
+			const originIdx = items.findIndex((n) => n.id === dragOriginId);
+			if (originIdx !== -1 && (originIdx < startIdx || originIdx >= endIdx)) rows.push({
+				node: items[originIdx],
+				actualIdx: originIdx
+			});
+		}
+		return rows;
+	}, [
+		visibleSlice,
+		startIdx,
+		endIdx,
+		isDraggingItem,
+		dragOriginId,
+		items
+	]);
+	const resizeStateRef = import_react.useRef(null);
+	const [resizingCol, setResizingCol] = import_react.useState(null);
+	const effectiveWidths = import_react.useMemo(() => {
 		if (!resizingCol) return columnWidths;
 		return {
 			...columnWidths,
 			[resizingCol.col]: resizingCol.width
 		};
 	}, [columnWidths, resizingCol]);
-	const totalColsWidth = (0, import_react.useMemo)(() => {
+	const totalColsWidth = import_react.useMemo(() => {
 		const colsSum = visibleColumns.reduce((acc, col) => acc + (effectiveWidths[col] ?? 150), 0);
 		return Math.max(containerSize.width, colsSum + 88);
 	}, [
@@ -14709,11 +14769,11 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		effectiveWidths,
 		containerSize.width
 	]);
-	const longPressTimerRef = (0, import_react.useRef)(null);
-	const pressOriginRef = (0, import_react.useRef)(null);
-	const isDraggingRef = (0, import_react.useRef)(isDraggingItem);
+	const longPressTimerRef = import_react.useRef(null);
+	const pressOriginRef = import_react.useRef(null);
+	const isDraggingRef = import_react.useRef(isDraggingItem);
 	isDraggingRef.current = isDraggingItem;
-	(0, import_react.useEffect)(() => {
+	import_react.useEffect(() => {
 		const el = containerRef.current;
 		if (!el) return;
 		const onTouchMove = (e) => {
@@ -14731,6 +14791,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		}
 	};
 	const handleRowPointerDown = (node, e) => {
+		if (!e.isPrimary) return;
 		if (e.button !== 0 && e.pointerType === "mouse") return;
 		clearLongPress();
 		pressOriginRef.current = {
@@ -14750,13 +14811,15 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		}, 280);
 	};
 	const handleRowPointerMove = (e) => {
+		if (!e.isPrimary) return;
 		const orig = pressOriginRef.current;
 		if (!orig || orig.startedDrag) return;
 		orig.curX = e.clientX;
 		orig.curY = e.clientY;
-		if (Math.abs(e.clientX - orig.x) > 8 || Math.abs(e.clientY - orig.y) > 8) clearLongPress();
+		if (Math.hypot(e.clientX - orig.x, e.clientY - orig.y) > 6) clearLongPress();
 	};
-	const handleRowPointerUpOrCancel = () => {
+	const handleRowPointerUpOrCancel = (e) => {
+		if (!e.isPrimary) return;
 		clearLongPress();
 		if (!isDraggingItem) isDraggingRef.current = false;
 	};
@@ -14805,25 +14868,23 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		} catch {}
 	};
 	const rootLabel = formatT(lang, "allBookmarks");
-	const draggedIdSet = (0, import_react.useMemo)(() => new Set(draggedIds), [draggedIds]);
-	const dropGapSlot = (0, import_react.useMemo)(() => {
+	const draggedIdSet = import_react.useMemo(() => new Set(draggedIds), [draggedIds]);
+	const dropGapSlot = import_react.useMemo(() => {
 		if (!isDraggingItem || !dragHoverRowId || !dragHoverEdge) return -1;
-		const idxInVisible = visibleSlice.findIndex((n) => n.id === dragHoverRowId);
-		if (idxInVisible === -1) return -1;
-		const actualIdx = startIdx + idxInVisible;
-		return dragHoverEdge === "before" ? actualIdx : actualIdx + 1;
+		const hit = renderedRows.find((r) => r.node.id === dragHoverRowId);
+		if (!hit) return -1;
+		return dragHoverEdge === "before" ? hit.actualIdx : hit.actualIdx + 1;
 	}, [
 		isDraggingItem,
 		dragHoverRowId,
 		dragHoverEdge,
-		visibleSlice,
-		startIdx
+		renderedRows
 	]);
-	const insertionLineTop = (0, import_react.useMemo)(() => {
+	const insertionLineTop = import_react.useMemo(() => {
 		if (dropGapSlot === -1) return null;
 		return dropGapSlot * rowHeight;
 	}, [dropGapSlot, rowHeight]);
-	(0, import_react.useLayoutEffect)(() => {
+	import_react.useLayoutEffect(() => {
 		const el = containerRef.current;
 		if (!el) return;
 		const target = scrollRestoreTopRef.current;
@@ -14837,17 +14898,21 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 		items.length,
 		scrollRestoreTopRef
 	]);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		ref: setContainerRef,
 		"data-list-scroll": "true",
-		onScroll: (e) => setScrollTop(e.currentTarget.scrollTop),
+		onScroll: (e) => {
+			if (!isDraggingRef.current) clearLongPress();
+			setScrollTop(e.currentTarget.scrollTop);
+		},
 		onContextMenu: (e) => e.preventDefault(),
 		style: {
 			touchAction: isDraggingItem ? "none" : isMultiColumnMode ? "pan-x pan-y" : "pan-y",
 			WebkitTouchCallout: "none"
 		},
 		className: "relative flex-1 overflow-auto overscroll-contain",
-		children: [isMultiColumnMode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: [isMultiColumnMode && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			"data-sticky-header": "true",
 			className: "sticky top-0 z-20 flex h-10 items-center border-b text-xs font-semibold select-none",
 			style: {
 				width: totalColsWidth,
@@ -14860,25 +14925,25 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 				const sortableField = SORTABLE_COLUMNS[col];
 				const isSorted = sortableField && sortField === sortableField;
 				const isResizingThis = resizingCol?.col === col;
-				return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					style: { width: w },
 					className: "relative flex h-full shrink-0 items-center justify-between pr-1 pl-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						disabled: !sortableField,
 						onClick: () => sortableField && onToggleSort(sortableField),
 						className: "flex h-full min-w-0 flex-1 items-center gap-1.5 text-left",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
 							children: formatT(lang, COLUMN_LABEL_KEY[col])
-						}), isSorted && (sortDirection === "asc" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowUp, {
+						}), isSorted && (sortDirection === "asc" ? /* @__PURE__ */ import_jsx_runtime.jsx(ArrowUp, {
 							className: "h-3.5 w-3.5 shrink-0",
 							style: { color: "var(--accent)" }
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowDown, {
+						}) : /* @__PURE__ */ import_jsx_runtime.jsx(ArrowDown, {
 							className: "h-3.5 w-3.5 shrink-0",
 							style: { color: "var(--accent)" }
 						}))]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						role: "separator",
 						"aria-orientation": "vertical",
 						onPointerDown: (e) => handleResizeStart(col, e),
@@ -14886,24 +14951,24 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 						onPointerUp: handleResizeEnd,
 						onPointerCancel: handleResizeEnd,
 						className: "-mr-1.5 flex h-full w-7 cursor-col-resize touch-none items-center justify-center",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "h-5 w-[2px] rounded-full transition-colors",
 							style: { backgroundColor: isResizingThis ? "var(--accent)" : "var(--border-strong)" }
 						})
 					})]
 				}, col);
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "ml-auto w-[84px] shrink-0 pr-2 text-right font-mono-tabular text-[11px]",
 				children: items.length.toLocaleString()
 			})]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			"data-rows-container": "true",
 			className: "relative",
 			style: {
 				height: totalHeight + 12,
 				width: isMultiColumnMode ? totalColsWidth : "100%"
 			},
-			children: [visibleSlice.map((node, idx) => {
-				const actualIdx = startIdx + idx;
+			children: [renderedRows.map(({ node, actualIdx }) => {
 				const isAnchored = anchorId === node.id;
 				const isChecked = selectedIds.has(node.id);
 				const isDraggedSource = isDraggingItem && draggedIdSet.has(node.id);
@@ -14919,8 +14984,9 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 				const rowScale = isDraggedSource ? .97 : isDropFolderHighlight ? 1.015 : 1;
 				const rowOpacity = isDraggedSource ? .32 : 1;
 				const dragTransition = isDraggingItem ? "transform 170ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease" : void 0;
-				if (node.type === "separator") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				if (node.type === "separator") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					"data-drop-row-id": node.id,
+					"data-row-index": actualIdx,
 					"data-node-type": "separator",
 					onPointerDown: (e) => handleRowPointerDown(node, e),
 					onPointerMove: handleRowPointerMove,
@@ -14949,35 +15015,35 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 					},
 					className: "flex cursor-pointer items-center gap-2 overflow-hidden rounded-xl border pr-1 pl-2 transition-colors select-none",
 					children: [
-						batchMode && isChecked && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						batchMode && isChecked && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg",
 							style: {
 								backgroundColor: "var(--accent)",
 								color: "var(--accent-fg)"
 							},
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-3.5 w-3.5" })
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-3.5 w-3.5" })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "flex min-w-0 flex-1 items-center gap-2",
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "h-[1px] flex-1",
 									style: { backgroundColor: "var(--border-strong)" }
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									className: "shrink-0 text-[11px] font-medium",
 									style: { color: "var(--text-muted)" },
 									children: formatT(lang, "separatorLine")
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "h-[1px] flex-1",
 									style: { backgroundColor: "var(--border-strong)" }
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "flex shrink-0 items-center justify-end",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							children: /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onPointerDown: (e) => e.stopPropagation(),
 								onClick: (e) => {
@@ -14987,14 +15053,15 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 								className: "flex h-10 w-9 shrink-0 items-center justify-center rounded-xl",
 								style: { color: "var(--text-muted)" },
 								"aria-label": formatT(lang, "inspectorTitle"),
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EllipsisVertical, { className: "h-4 w-4" })
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(EllipsisVertical, { className: "h-4 w-4" })
 							})
 						})
 					]
 				}, node.id);
-				return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					"data-drop-row-id": node.id,
 					"data-drop-folder-id": node.type === "folder" ? node.id : void 0,
+					"data-row-index": actualIdx,
 					"data-node-type": node.type,
 					onPointerDown: (e) => handleRowPointerDown(node, e),
 					onPointerMove: handleRowPointerMove,
@@ -15032,41 +15099,41 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 						WebkitUserSelect: "none"
 					},
 					className: "flex cursor-pointer items-center overflow-hidden rounded-xl border shadow-[0_1px_2px_rgba(0,0,0,0.05)] transition-colors select-none dark:shadow-[0_1px_3px_rgba(0,0,0,0.45)]",
-					children: isMultiColumnMode ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [visibleColumns.map((col, colIdx) => {
+					children: isMultiColumnMode ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [visibleColumns.map((col, colIdx) => {
 						const w = effectiveWidths[col] ?? 150;
-						if (col === "title") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						if (col === "title") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							style: { width: w },
 							className: "flex shrink-0 items-center gap-2 overflow-hidden px-2.5",
 							children: [
-								batchMode && isChecked ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								batchMode && isChecked ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
 									style: {
 										backgroundColor: "var(--accent)",
 										color: "var(--accent-fg)"
 									},
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-4 w-4" })
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FaviconBadge, {
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-4 w-4" })
+								}) : /* @__PURE__ */ import_jsx_runtime.jsx(FaviconBadge, {
 									type: node.type,
 									iconHash: node.iconHash,
 									isSpecialPlace: node.isSpecialPlace,
 									size: 18
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "min-w-0 flex-1",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "truncate text-sm font-medium",
 										style: { color: "var(--text-main)" },
 										children: node.title || node.url || "(untitled)"
 									})
 								}),
-								node.type === "folder" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								node.type === "folder" && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									className: "font-mono-tabular shrink-0 text-xs",
 									style: { color: "var(--text-muted)" },
 									children: index.subtreeBookmarkCount.get(node.id) ?? 0
 								})
 							]
 						}, col);
-						if (col === "url") return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						if (col === "url") return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							style: {
 								width: w,
 								color: "var(--text-muted)"
@@ -15074,7 +15141,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "font-mono-tabular shrink-0 truncate px-2 text-xs",
 							children: [colIdx === 0 && batchMode && isChecked ? "✓ " : "", node.type === "folder" ? "—" : node.url || "—"]
 						}, col);
-						if (col === "addDate") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						if (col === "addDate") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: {
 								width: w,
 								color: "var(--text-muted)"
@@ -15082,7 +15149,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "font-mono-tabular shrink-0 truncate px-2 text-xs",
 							children: formatTimestamp(node.addDate, lang)
 						}, col);
-						if (col === "lastModified") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						if (col === "lastModified") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: {
 								width: w,
 								color: "var(--text-muted)"
@@ -15090,7 +15157,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "font-mono-tabular shrink-0 truncate px-2 text-xs",
 							children: formatTimestamp(node.lastModified, lang)
 						}, col);
-						if (col === "tags") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						if (col === "tags") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: {
 								width: w,
 								color: "var(--accent)"
@@ -15098,7 +15165,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "shrink-0 truncate px-2 text-xs font-medium",
 							children: node.tags?.length ? node.tags.join(", ") : "—"
 						}, col);
-						if (col === "keyword") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						if (col === "keyword") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: {
 								width: w,
 								color: "var(--text-muted)"
@@ -15106,7 +15173,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "font-mono-tabular shrink-0 truncate px-2 text-xs",
 							children: node.keyword || "—"
 						}, col);
-						if (col === "charset") return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						if (col === "charset") return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: {
 								width: w,
 								color: "var(--text-muted)"
@@ -15114,7 +15181,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "font-mono-tabular shrink-0 truncate px-2 text-xs",
 							children: node.charset || "—"
 						}, col);
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: {
 								width: w,
 								color: "var(--text-muted)"
@@ -15122,9 +15189,9 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "shrink-0 truncate px-2 text-xs",
 							children: getFolderPathString(index, node.parentId, rootLabel)
 						}, col);
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "ml-auto flex w-[80px] shrink-0 items-center justify-end gap-0.5 pr-1",
-						children: [node.type === "bookmark" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						children: [node.type === "bookmark" ? /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onPointerDown: (e) => e.stopPropagation(),
 							onClick: (e) => {
@@ -15134,12 +15201,12 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "flex h-10 w-9 items-center justify-center rounded-xl",
 							style: { color: "var(--accent)" },
 							"aria-label": formatT(lang, "openInBrowser"),
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExternalLink, { className: "h-4 w-4" })
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "h-4 w-4" })
+						}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "flex h-10 w-9 items-center justify-center",
 							style: { color: "var(--text-muted)" },
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-4 w-4" })
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "h-4 w-4" })
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onPointerDown: (e) => e.stopPropagation(),
 							onClick: (e) => {
@@ -15149,64 +15216,64 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 							className: "flex h-10 w-10 items-center justify-center rounded-xl",
 							style: { color: "var(--text-muted)" },
 							"aria-label": formatT(lang, "inspectorTitle"),
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EllipsisVertical, { className: "h-4 w-4" })
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(EllipsisVertical, { className: "h-4 w-4" })
 						})]
-					})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					})] }) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex min-w-0 flex-1 items-center gap-2 pr-1 pl-2",
 						children: [
-							batchMode && isChecked ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							batchMode && isChecked ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
 								style: {
 									backgroundColor: "var(--accent)",
 									color: "var(--accent-fg)"
 								},
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-4 w-4" })
-							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FaviconBadge, {
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-4 w-4" })
+							}) : /* @__PURE__ */ import_jsx_runtime.jsx(FaviconBadge, {
 								type: node.type,
 								iconHash: node.iconHash,
 								isSpecialPlace: node.isSpecialPlace,
 								size: 18
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "min-w-0 flex-1",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "truncate text-sm font-medium leading-tight",
 									style: { color: "var(--text-main)" },
 									children: node.title || node.url || "(untitled)"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "mt-0.5 flex items-center gap-1.5 truncate text-[11px]",
 									style: { color: "var(--text-muted)" },
 									children: [
-										node.type === "folder" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										node.type === "folder" ? /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 											className: "font-mono-tabular",
 											children: [
 												index.subtreeBookmarkCount.get(node.id) ?? 0,
 												" ",
 												formatT(lang, "itemsInside")
 											]
-										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										}) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "font-mono-tabular truncate",
 											children: extractDomain(node.url)
 										}),
-										node.tags && node.tags.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										node.tags && node.tags.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 											className: "shrink-0 font-medium",
 											style: { color: "var(--accent)" },
 											children: ["• ", node.tags.join(", ")]
 										}),
-										isSearchActive && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										isSearchActive && /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 											className: "flex shrink-0 items-center gap-0.5 opacity-80",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderInput, { className: "h-3 w-3 shrink-0" }), getFolderPathString(index, node.parentId, rootLabel)]
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, { className: "h-3 w-3 shrink-0" }), getFolderPathString(index, node.parentId, rootLabel)]
 										})
 									]
 								})]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex shrink-0 items-center",
-								children: [node.type === "folder" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								children: [node.type === "folder" ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									className: "flex h-10 w-8 items-center justify-center",
 									style: { color: "var(--text-muted)" },
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-4 w-4" })
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "h-4 w-4" })
+								}) : /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onPointerDown: (e) => e.stopPropagation(),
 									onClick: (e) => {
@@ -15216,8 +15283,8 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 									className: "flex h-10 w-8 items-center justify-center rounded-xl",
 									style: { color: "var(--accent)" },
 									"aria-label": formatT(lang, "openInBrowser"),
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExternalLink, { className: "h-4 w-4" })
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "h-4 w-4" })
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onPointerDown: (e) => e.stopPropagation(),
 									onClick: (e) => {
@@ -15227,34 +15294,34 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 									className: "flex h-10 w-9 items-center justify-center rounded-xl",
 									style: { color: "var(--text-muted)" },
 									"aria-label": formatT(lang, "inspectorTitle"),
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EllipsisVertical, { className: "h-4 w-4" })
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(EllipsisVertical, { className: "h-4 w-4" })
 								})]
 							})
 						]
 					})
 				}, node.id);
-			}), insertionLineTop !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			}), insertionLineTop !== null && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "pointer-events-none absolute right-2 left-2 z-30 flex items-center",
 				style: {
 					top: insertionLineTop - 2,
 					transition: "top 130ms cubic-bezier(0.22, 1, 0.36, 1)"
 				},
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "h-3 w-3 shrink-0 rounded-full border-2 border-white dark:border-stone-900",
 						style: {
 							backgroundColor: "var(--accent)",
 							boxShadow: "0 0 8px var(--accent)"
 						}
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						className: "h-[3px] flex-1 rounded-full",
 						style: {
 							backgroundColor: "var(--accent)",
 							boxShadow: "0 0 8px var(--accent)"
 						}
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "h-3 w-3 shrink-0 rounded-full border-2 border-white dark:border-stone-900",
 						style: {
 							backgroundColor: "var(--accent)",
@@ -15268,7 +15335,7 @@ var BookmarkListTable = ({ items, index, lang, uiScale, visibleColumns, columnWi
 };
 // src/components/BrowserChooserModal.tsx
 var BrowserChooserModal = ({ node, lang, onClose }) => {
-	const [copied, setCopied] = (0, import_react.useState)(false);
+	const [copied, setCopied] = import_react.useState(false);
 	if (!node || !node.url) return null;
 	const url = node.url.trim();
 	const isPlace = url.startsWith("place:");
@@ -15300,10 +15367,10 @@ var BrowserChooserModal = ({ node, lang, onClose }) => {
 			});
 		} catch {}
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			onClick: (e) => e.stopPropagation(),
 			className: "flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
 			style: {
@@ -15311,34 +15378,34 @@ var BrowserChooserModal = ({ node, lang, onClose }) => {
 				borderColor: "var(--border-strong)",
 				color: "var(--text-main)"
 			},
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex items-center justify-between gap-2 border-b px-4 py-3",
 				style: { borderColor: "var(--border-subtle)" },
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "min-w-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 						className: "truncate text-base font-bold",
 						children: formatT(lang, "openInBrowser")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 						className: "font-mono-tabular truncate text-xs",
 						style: { color: "var(--text-muted)" },
 						children: url
 					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 					type: "button",
 					onClick: onClose,
 					className: "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
 					style: { color: "var(--text-muted)" },
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "space-y-2.5 overflow-y-auto p-4 pb-safe",
 				children: [
-					(isPlace || isFile || !isSafeWebUrl) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					(isPlace || isFile || !isSafeWebUrl) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { className: "mt-0.5 h-4 w-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, isPlace ? "placeWarning" : isFile ? "fileUrlWarning" : "unsafeUrlWarning") })]
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, { className: "mt-0.5 h-4 w-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, isPlace ? "placeWarning" : isFile ? "fileUrlWarning" : "unsafeUrlWarning") })]
 					}),
-					isSafeWebUrl && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("a", {
+					isSafeWebUrl && /* @__PURE__ */ import_jsx_runtime.jsxs("a", {
 						href: url,
 						target: "_blank",
 						rel: "noopener noreferrer",
@@ -15348,9 +15415,9 @@ var BrowserChooserModal = ({ node, lang, onClose }) => {
 							backgroundColor: "var(--accent)",
 							color: "var(--accent-fg)"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExternalLink, { className: "h-4 w-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "browserDefaultTab") })]
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "h-4 w-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "browserDefaultTab") })]
 					}),
-					canWebShare && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					canWebShare && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => void handleShare(),
 						className: "flex min-h-[48px] w-full items-center gap-3 rounded-xl border px-4 text-left text-sm font-medium",
@@ -15358,12 +15425,12 @@ var BrowserChooserModal = ({ node, lang, onClose }) => {
 							borderColor: "var(--border-strong)",
 							backgroundColor: "var(--bg-surface)"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Share2, {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Share2, {
 							className: "h-4 w-4 shrink-0",
 							style: { color: "var(--accent)" }
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "browserShareSheet") })]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "browserShareSheet") })]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: () => void handleCopy(),
 						className: "flex min-h-[48px] w-full items-center justify-between gap-3 rounded-xl border px-4 text-left text-sm font-medium",
@@ -15371,12 +15438,12 @@ var BrowserChooserModal = ({ node, lang, onClose }) => {
 							borderColor: "var(--border-strong)",
 							backgroundColor: "var(--bg-surface)"
 						},
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						children: /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 							className: "flex items-center gap-3",
-							children: [copied ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Copy, {
+							children: [copied ? /* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" }) : /* @__PURE__ */ import_jsx_runtime.jsx(Copy, {
 								className: "h-4 w-4 shrink-0",
 								style: { color: "var(--accent)" }
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: copied ? formatT(lang, "copiedToClipboard") : formatT(lang, "browserCopyUrl") })]
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: copied ? formatT(lang, "copiedToClipboard") : formatT(lang, "browserCopyUrl") })]
 						})
 					})
 				]
@@ -15386,16 +15453,33 @@ var BrowserChooserModal = ({ node, lang, onClose }) => {
 };
 // src/components/FolderPickerModal.tsx
 var FolderPickerModal = ({ isOpen, index, lang, excludedSubtreeIds = [], onClose, onSelectTargetFolder }) => {
-	const [filter, setFilter] = (0, import_react.useState)("");
-	const [expanded, setExpanded] = (0, import_react.useState)(() => /* @__PURE__ */ new Set());
+	const [filter, setFilter] = import_react.useState("");
+	const [expanded, setExpanded] = import_react.useState(() => /* @__PURE__ */ new Set());
+	const scrollRef = import_react.useRef(null);
+	const [scrollTop, setScrollTop] = import_react.useState(0);
+	const [viewportH, setViewportH] = import_react.useState(420);
 	import_react.useEffect(() => {
-		if (isOpen) setFilter("");
+		if (isOpen) {
+			setFilter("");
+			setScrollTop(0);
+			if (scrollRef.current) scrollRef.current.scrollTop = 0;
+		}
 	}, [isOpen]);
-	const allFoldersFlat = (0, import_react.useMemo)(() => {
+	import_react.useEffect(() => {
+		if (!isOpen) return;
+		const el = scrollRef.current;
+		if (!el) return;
+		const syncHeight = () => {
+			if (el.clientHeight > 0) setViewportH(el.clientHeight);
+		};
+		syncHeight();
+		const ro = new ResizeObserver(syncHeight);
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, [isOpen]);
+	const allFoldersFlat = import_react.useMemo(() => {
 		if (!isOpen) return [];
-		const list = flattenFolderTree(index, expanded, filter || void 0);
-		if (!filter) return flattenFolderTree(index, expanded);
-		return list;
+		return flattenFolderTree(index, expanded, filter || void 0);
 	}, [
 		isOpen,
 		index,
@@ -15404,109 +15488,166 @@ var FolderPickerModal = ({ isOpen, index, lang, excludedSubtreeIds = [], onClose
 	]);
 	if (!isOpen) return null;
 	const isDisabledFolder = (folderId) => excludedSubtreeIds.some((srcId) => isDescendantOrSelf(index, folderId, srcId));
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	const rowHeight = 44;
+	const overscan = 6;
+	const totalHeight = allFoldersFlat.length * rowHeight;
+	const startIdx = Math.max(0, Math.floor(scrollTop / rowHeight) - overscan);
+	const endIdx = Math.min(allFoldersFlat.length, Math.ceil((scrollTop + viewportH) / rowHeight) + overscan);
+	const visibleSlice = allFoldersFlat.slice(startIdx, endIdx);
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 pt-safe backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			onClick: (e) => e.stopPropagation(),
-			className: "flex max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
+			className: "flex h-[82vh] max-h-[82vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
 			style: {
-				backgroundColor: "var(--bg-elevated)",
+				backgroundColor: "var(--bg-surface)",
 				borderColor: "var(--border-strong)",
 				color: "var(--text-main)"
 			},
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center justify-between gap-2 border-b px-4 py-3",
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+					className: "flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3",
 					style: { borderColor: "var(--border-subtle)" },
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 						className: "text-base font-bold",
 						children: formatT(lang, "chooseTargetFolder")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: onClose,
 						className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
 						style: { color: "var(--text-muted)" },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "border-b p-3",
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "shrink-0 border-b p-2.5",
 					style: { borderColor: "var(--border-subtle)" },
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex min-h-[42px] items-center gap-2 rounded-xl border px-3",
+					children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+						className: "flex min-h-[40px] items-center gap-2 rounded-xl border px-2.5",
 						style: {
-							backgroundColor: "var(--bg-surface)",
+							backgroundColor: "var(--bg-elevated)",
 							borderColor: "var(--border-subtle)"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
-							className: "h-4 w-4 shrink-0",
-							style: { color: "var(--text-muted)" }
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-							type: "text",
-							value: filter,
-							onChange: (e) => setFilter(e.target.value),
-							placeholder: `${formatT(lang, "folders")}...`,
-							className: "w-full bg-transparent text-xs outline-none"
+						children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
+								className: "h-4 w-4 shrink-0",
+								style: { color: "var(--text-muted)" }
+							}),
+							/* @__PURE__ */ import_jsx_runtime.jsx("input", {
+								type: "text",
+								value: filter,
+								onChange: (e) => setFilter(e.target.value),
+								placeholder: `${formatT(lang, "folders")}...`,
+								className: "w-full bg-transparent text-xs outline-none",
+								style: { color: "var(--text-main)" }
+							}),
+							filter && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
+								type: "button",
+								onClick: () => setFilter(""),
+								className: "flex h-8 w-8 items-center justify-center rounded-lg",
+								style: { color: "var(--text-muted)" },
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-3.5 w-3.5" })
+							})
+						]
+					})
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "shrink-0 px-2.5 pt-2",
+					children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+						type: "button",
+						onClick: () => onSelectTargetFolder(ROOT_ID),
+						className: "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3 text-left text-xs font-semibold transition-colors hover:bg-[var(--row-hover)]",
+						style: {
+							backgroundColor: "var(--bg-elevated)",
+							borderColor: "var(--border-subtle)",
+							color: "var(--text-main)"
+						},
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+							className: "flex min-w-0 items-center gap-2 truncate",
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderHeart, {
+								className: "h-4 w-4 shrink-0",
+								style: { color: "var(--accent)" }
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+								className: "truncate",
+								children: formatT(lang, "allBookmarks")
+							})]
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+							className: "font-mono-tabular shrink-0 text-[11px]",
+							style: { color: "var(--text-muted)" },
+							children: index.totalBookmarks.toLocaleString()
 						})]
 					})
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex-1 space-y-1 overflow-y-auto p-3 pb-safe",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => onSelectTargetFolder(ROOT_ID),
-						className: "flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border px-3 text-left text-xs font-semibold",
-						style: {
-							backgroundColor: "var(--bg-surface)",
-							borderColor: "var(--border-subtle)"
-						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderHeart, {
-							className: "h-4 w-4 shrink-0",
-							style: { color: "var(--accent)" }
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "allBookmarks") })]
-					}), allFoldersFlat.map((f) => {
-						const disabled = isDisabledFolder(f.id);
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							style: { paddingLeft: Math.min(f.depth * 14, 70) },
-							className: "flex items-center gap-1",
-							children: [f.hasChildren && !filter && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-								type: "button",
-								onClick: () => setExpanded((prev) => {
-									const next = new Set(prev);
-									if (next.has(f.id)) next.delete(f.id);
-									else next.add(f.id);
-									return next;
-								}),
-								className: "flex h-10 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold",
-								style: { color: "var(--text-muted)" },
-								children: f.isExpanded ? "▾" : "▸"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								type: "button",
-								disabled,
-								onClick: () => onSelectTargetFolder(f.id),
-								className: "flex min-h-[44px] flex-1 items-center justify-between gap-2 rounded-xl border px-3 text-left text-xs font-medium disabled:opacity-40",
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					ref: scrollRef,
+					onScroll: (e) => setScrollTop(e.currentTarget.scrollTop),
+					className: "min-h-0 flex-1 overflow-y-auto px-2.5 py-1 pb-safe",
+					children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+						className: "relative w-full",
+						style: { height: totalHeight },
+						children: visibleSlice.map((f, i) => {
+							const actualIndex = startIdx + i;
+							const disabled = isDisabledFolder(f.id);
+							const showChevron = f.hasChildren && !filter;
+							return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								style: {
-									backgroundColor: "var(--bg-surface)",
-									borderColor: "var(--border-subtle)"
+									position: "absolute",
+									top: actualIndex * rowHeight,
+									left: 0,
+									right: 0,
+									height: rowHeight,
+									paddingLeft: Math.min(f.depth * 14, 98)
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "flex min-w-0 items-center gap-2",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Folder, {
-										className: "h-4 w-4 shrink-0",
-										style: { color: "var(--accent)" }
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "truncate",
-										children: f.title
+								className: "flex items-center",
+								children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+									className: `flex h-[40px] w-full items-center gap-1 rounded-xl border pr-2 transition-colors ${disabled ? "opacity-40" : "hover:bg-[var(--row-hover)]"}`,
+									style: { borderColor: "transparent" },
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+										type: "button",
+										disabled: disabled && !showChevron,
+										onClick: (e) => {
+											e.stopPropagation();
+											if (showChevron) setExpanded((prev) => {
+												const next = new Set(prev);
+												if (next.has(f.id)) next.delete(f.id);
+												else next.add(f.id);
+												return next;
+											});
+											else if (!disabled) onSelectTargetFolder(f.id);
+										},
+										className: "flex h-10 w-8 shrink-0 items-center justify-center rounded-lg",
+										style: { color: "var(--text-muted)" },
+										"aria-label": "Toggle folder",
+										children: showChevron ? f.isExpanded ? /* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, { className: "h-4 w-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "h-4 w-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "h-1.5 w-1.5 rounded-full opacity-40",
+											style: { backgroundColor: "var(--text-muted)" }
+										})
+									}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
+										type: "button",
+										disabled,
+										onClick: () => onSelectTargetFolder(f.id),
+										className: "flex h-10 min-w-0 flex-1 items-center justify-between gap-2 text-left disabled:cursor-not-allowed",
+										children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
+											className: "flex min-w-0 items-center gap-1.5",
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Folder, {
+												className: "h-4 w-4 shrink-0",
+												style: { color: "var(--text-muted)" }
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+												className: "truncate text-xs font-medium",
+												style: { color: "var(--text-main)" },
+												children: f.title
+											})]
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
+											className: "font-mono-tabular shrink-0 text-[11px]",
+											style: { color: "var(--text-muted)" },
+											children: f.bookmarkCount
+										})]
 									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "font-mono-tabular text-[11px]",
-									style: { color: "var(--text-muted)" },
-									children: f.bookmarkCount
-								})]
-							})]
-						}, f.id);
-					})]
+								})
+							}, f.id);
+						})
+					})
 				})
 			]
 		})
@@ -15514,16 +15655,16 @@ var FolderPickerModal = ({ isOpen, index, lang, excludedSubtreeIds = [], onClose
 };
 // src/components/FolderTreePane.tsx
 var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFolders, dragHoverFolderId, onSelectFolder, onSelectTag, onEditTag, onToggleExpand, onDropIntoFolder, onDragHoverFolder, uiScale, isDraggingItem, hideTagsTab = false }) => {
-	const [subTab, setSubTab] = (0, import_react.useState)(() => selectedTagKey && !hideTagsTab ? "tags" : "folders");
-	const [treeFilter, setTreeFilter] = (0, import_react.useState)("");
-	const [tagFilter, setTagFilter] = (0, import_react.useState)("");
-	const scrollRef = (0, import_react.useRef)(null);
-	const tagScrollRef = (0, import_react.useRef)(null);
-	const [scrollTop, setScrollTop] = (0, import_react.useState)(0);
-	const [tagScrollTop, setTagScrollTop] = (0, import_react.useState)(0);
-	const [viewportH, setViewportH] = (0, import_react.useState)(500);
+	const [subTab, setSubTab] = import_react.useState(() => selectedTagKey && !hideTagsTab ? "tags" : "folders");
+	const [treeFilter, setTreeFilter] = import_react.useState("");
+	const [tagFilter, setTagFilter] = import_react.useState("");
+	const scrollRef = import_react.useRef(null);
+	const tagScrollRef = import_react.useRef(null);
+	const [scrollTop, setScrollTop] = import_react.useState(0);
+	const [tagScrollTop, setTagScrollTop] = import_react.useState(0);
+	const [viewportH, setViewportH] = import_react.useState(500);
 	const effectiveTab = hideTagsTab || isDraggingItem ? "folders" : subTab;
-	(0, import_react.useEffect)(() => {
+	import_react.useEffect(() => {
 		const el = effectiveTab === "folders" ? scrollRef.current : tagScrollRef.current;
 		if (!el) return;
 		const syncHeight = () => {
@@ -15534,12 +15675,12 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 		ro.observe(el);
 		return () => ro.disconnect();
 	}, [effectiveTab]);
-	const flatFolders = (0, import_react.useMemo)(() => flattenFolderTree(index, expandedFolders, treeFilter), [
+	const flatFolders = import_react.useMemo(() => flattenFolderTree(index, expandedFolders, treeFilter), [
 		index,
 		expandedFolders,
 		treeFilter
 	]);
-	const filteredTags = (0, import_react.useMemo)(() => {
+	const filteredTags = import_react.useMemo(() => {
 		const q = tagFilter.trim().toLowerCase();
 		if (!q) return index.tagSummaries;
 		return index.tagSummaries.filter((t) => t.key.includes(q));
@@ -15556,13 +15697,13 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 	const visibleTagsSlice = filteredTags.slice(tagStartIdx, tagEndIdx);
 	const activeFilter = effectiveTab === "folders" ? treeFilter : tagFilter;
 	const setActiveFilter = effectiveTab === "folders" ? setTreeFilter : setTagFilter;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "flex h-full flex-col overflow-hidden",
 		children: [
-			!hideTagsTab && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			!hideTagsTab && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "grid grid-cols-2 gap-1.5 border-b p-2",
 				style: { borderColor: "var(--border-subtle)" },
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
 					onClick: () => setSubTab("folders"),
 					className: "flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition-colors",
@@ -15571,11 +15712,11 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 						borderColor: effectiveTab === "folders" ? "var(--accent)" : "var(--border-subtle)",
 						color: effectiveTab === "folders" ? "var(--accent)" : "var(--text-main)"
 					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTree, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderTree, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "truncate",
 						children: formatT(lang, "folders")
 					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
 					onClick: () => setSubTab("tags"),
 					className: "flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs font-semibold transition-colors",
@@ -15585,12 +15726,12 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 						color: effectiveTab === "tags" ? "var(--accent)" : "var(--text-main)"
 					},
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-3.5 w-3.5 shrink-0" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						/* @__PURE__ */ import_jsx_runtime.jsx(Tag, { className: "h-3.5 w-3.5 shrink-0" }),
+						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
 							children: formatT(lang, "tagsTab")
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "font-mono-tabular rounded-md px-1 text-[10px]",
 							style: {
 								backgroundColor: effectiveTab === "tags" ? "var(--bg-surface)" : "var(--bg-surface)",
@@ -15601,21 +15742,21 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 					]
 				})]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "border-b p-2",
 				style: { borderColor: "var(--border-subtle)" },
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex min-h-[40px] items-center gap-2 rounded-xl border px-2.5",
 					style: {
 						backgroundColor: "var(--bg-elevated)",
 						borderColor: "var(--border-subtle)"
 					},
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
+						/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
 							className: "h-4 w-4 shrink-0",
 							style: { color: "var(--text-muted)" }
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 							type: "text",
 							value: activeFilter,
 							onChange: (e) => setActiveFilter(e.target.value),
@@ -15623,19 +15764,19 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 							className: "w-full bg-transparent text-xs outline-none",
 							style: { color: "var(--text-main)" }
 						}),
-						activeFilter && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						activeFilter && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: () => setActiveFilter(""),
 							className: "flex h-8 w-8 items-center justify-center rounded-lg",
 							style: { color: "var(--text-muted)" },
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" })
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-3.5 w-3.5" })
 						})
 					]
 				})
 			}),
-			effectiveTab === "folders" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			effectiveTab === "folders" ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "px-2 pt-2",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 					type: "button",
 					"data-drop-folder-id": ROOT_ID,
 					onClick: () => onSelectFolder(ROOT_ID),
@@ -15654,34 +15795,34 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 						borderColor: dragHoverFolderId === "__root__" || !selectedTagKey && currentFolderId === "__root__" ? "var(--accent)" : "transparent",
 						color: "var(--text-main)"
 					},
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 						className: "flex items-center gap-2 truncate",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderHeart, {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderHeart, {
 							className: "h-4 w-4 shrink-0",
 							style: { color: "var(--accent)" }
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
 							children: formatT(lang, "allBookmarks")
 						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "font-mono-tabular text-[11px]",
 						style: { color: "var(--text-muted)" },
 						children: index.totalBookmarks.toLocaleString()
 					})]
 				})
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				"data-tree-scroll": "true",
 				ref: scrollRef,
 				onScroll: (e) => setScrollTop(e.currentTarget.scrollTop),
 				className: "flex-1 overflow-y-auto px-2 py-1",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "relative w-full",
 					style: { height: totalHeight },
 					children: visibleSlice.map((folder, i) => {
 						const actualIndex = startIdx + i;
 						const isSelected = !selectedTagKey && currentFolderId === folder.id;
 						const isDropTarget = dragHoverFolderId === folder.id;
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							"data-drop-folder-id": folder.id,
 							onDragOver: (e) => {
 								if (!isDraggingItem) return;
@@ -15701,13 +15842,13 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 								paddingLeft: Math.min(folder.depth * 14, 98)
 							},
 							className: "flex items-center",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex h-[40px] w-full items-center gap-1 rounded-xl border pr-2 transition-colors",
 								style: {
 									backgroundColor: isDropTarget ? "var(--accent-soft)" : isSelected ? "var(--row-selected)" : "transparent",
 									borderColor: isDropTarget || isSelected ? "var(--accent)" : "transparent"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: (e) => {
 										e.stopPropagation();
@@ -15717,25 +15858,25 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 									className: "flex h-10 w-8 shrink-0 items-center justify-center rounded-lg",
 									style: { color: "var(--text-muted)" },
 									"aria-label": "Toggle folder",
-									children: folder.hasChildren ? folder.isExpanded ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "h-4 w-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-4 w-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: folder.hasChildren ? folder.isExpanded ? /* @__PURE__ */ import_jsx_runtime.jsx(ChevronDown, { className: "h-4 w-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "h-4 w-4" }) : /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "h-1.5 w-1.5 rounded-full opacity-40",
 										style: { backgroundColor: "var(--text-muted)" }
 									})
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									onClick: () => onSelectFolder(folder.id),
 									className: "flex h-10 min-w-0 flex-1 items-center justify-between gap-2 text-left",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 										className: "flex min-w-0 items-center gap-1.5",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Folder, {
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Folder, {
 											className: "h-4 w-4 shrink-0",
 											style: { color: isSelected ? "var(--accent)" : "var(--text-muted)" }
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "truncate text-xs font-medium",
 											style: { color: "var(--text-main)" },
 											children: folder.title
 										})]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-mono-tabular shrink-0 text-[11px]",
 										style: { color: "var(--text-muted)" },
 										children: folder.bookmarkCount
@@ -15745,22 +15886,22 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 						}, folder.id);
 					})
 				})
-			})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			})] }) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				"data-tree-scroll": "true",
 				ref: tagScrollRef,
 				onScroll: (e) => setTagScrollTop(e.currentTarget.scrollTop),
 				className: "flex-1 overflow-y-auto px-2 py-2",
-				children: filteredTags.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				children: filteredTags.length === 0 ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "flex h-32 items-center justify-center px-4 text-center text-xs",
 					style: { color: "var(--text-muted)" },
 					children: index.tagSummaries.length === 0 ? formatT(lang, "noTagsYet") : formatT(lang, "noTagsFound")
-				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				}) : /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "relative w-full",
 					style: { height: totalTagHeight },
 					children: visibleTagsSlice.map((tag, i) => {
 						const actualIndex = tagStartIdx + i;
 						const isSelected = selectedTagKey === tag.key;
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							style: {
 								position: "absolute",
 								top: actualIndex * rowHeight,
@@ -15769,32 +15910,32 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 								height: rowHeight
 							},
 							className: "flex items-center",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex h-[40px] w-full items-center gap-1 rounded-xl border pr-1 pl-2 transition-colors",
 								style: {
 									backgroundColor: isSelected ? "var(--row-selected)" : "transparent",
 									borderColor: isSelected ? "var(--accent)" : "transparent"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									onClick: () => onSelectTag(tag),
 									className: "flex h-10 min-w-0 flex-1 items-center justify-between gap-2 text-left",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 										className: "flex min-w-0 items-center gap-2",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, {
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Tag, {
 											className: "h-3.5 w-3.5 shrink-0",
 											style: { color: isSelected ? "var(--accent)" : "var(--text-muted)" }
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "truncate text-xs font-medium",
 											style: { color: "var(--text-main)" },
 											children: tag.name
 										})]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-mono-tabular shrink-0 text-[11px]",
 										style: { color: "var(--text-muted)" },
 										children: tag.count
 									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: (e) => {
 										e.stopPropagation();
@@ -15804,7 +15945,7 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 									style: { color: "var(--text-muted)" },
 									"aria-label": formatT(lang, "editTagTitle"),
 									title: formatT(lang, "editTagTitle"),
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-3.5 w-3.5" })
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(Pencil, { className: "h-3.5 w-3.5" })
 								})]
 							})
 						}, tag.key);
@@ -15816,11 +15957,11 @@ var FolderTreePane = ({ index, lang, currentFolderId, selectedTagKey, expandedFo
 };
 // src/components/ImportExportBackupModal.tsx
 var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, progressPercent, progressProcessed, lastImportReport, conflictReport, onClose, onImportFile, onAnalyzeExport, onRunExport, onExportBackup, onImportBackupFile }) => {
-	const [tab, setTab] = (0, import_react.useState)(initialTab);
-	const [importMode, setImportMode] = (0, import_react.useState)("replace");
-	const [exportTarget, setExportTarget] = (0, import_react.useState)("firefox");
-	const [exportOptions, setExportOptions] = (0, import_react.useState)(DEFAULT_EXPORT_OPTIONS.firefox);
-	const [expandedCategory, setExpandedCategory] = (0, import_react.useState)(null);
+	const [tab, setTab] = import_react.useState(initialTab);
+	const [importMode, setImportMode] = import_react.useState("replace");
+	const [exportTarget, setExportTarget] = import_react.useState("firefox");
+	const [exportOptions, setExportOptions] = import_react.useState(DEFAULT_EXPORT_OPTIONS.firefox);
+	const [expandedCategory, setExpandedCategory] = import_react.useState(null);
 	import_react.useEffect(() => {
 		if (isOpen) setTab(initialTab);
 	}, [isOpen, initialTab]);
@@ -15830,10 +15971,10 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 		setExportOptions({ ...DEFAULT_EXPORT_OPTIONS[t] });
 		setExpandedCategory(null);
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: () => !isBusy && onClose(),
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			onClick: (e) => e.stopPropagation(),
 			className: "flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
 			style: {
@@ -15842,22 +15983,22 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 				color: "var(--text-main)"
 			},
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-center justify-between gap-2 border-b px-4 py-3",
 					style: { borderColor: "var(--border-subtle)" },
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 						className: "text-base font-bold",
 						children: formatT(lang, "importExport")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						disabled: isBusy,
 						onClick: onClose,
 						className: "flex h-10 w-10 items-center justify-center rounded-xl disabled:opacity-40",
 						style: { color: "var(--text-muted)" },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "grid grid-cols-3 gap-1 border-b p-2",
 					style: {
 						borderColor: "var(--border-subtle)",
@@ -15878,7 +16019,7 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 						}
 					].map((t) => {
 						const active = tab === t.id;
-						return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						return /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							disabled: isBusy,
 							onClick: () => setTab(t.id),
@@ -15891,12 +16032,12 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 						}, t.id);
 					})
 				}),
-				isBusy && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				isBusy && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "border-b px-4 py-3",
 					style: { borderColor: "var(--border-subtle)" },
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "mb-1.5 flex justify-between text-xs font-semibold",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "processing") }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "processing") }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 							className: "font-mono-tabular",
 							children: [
 								progressPercent,
@@ -15904,10 +16045,10 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 								progressProcessed > 0 ? `(${progressProcessed.toLocaleString()})` : ""
 							]
 						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						className: "h-2.5 w-full overflow-hidden rounded-full",
 						style: { backgroundColor: "var(--bg-surface)" },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "h-full rounded-full transition-all duration-150",
 							style: {
 								width: `${Math.max(6, progressPercent)}%`,
@@ -15916,18 +16057,18 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 						})
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex-1 space-y-4 overflow-y-auto p-4 pb-safe text-sm",
 					children: [
-						tab === "import" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						tab === "import" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+							/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 								className: "text-xs leading-relaxed",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "importSupports")
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "grid grid-cols-1 gap-2 sm:grid-cols-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => setImportMode("replace"),
 									className: "min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold",
@@ -15936,7 +16077,7 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 										borderColor: importMode === "replace" ? "var(--accent)" : "var(--border-subtle)"
 									},
 									children: formatT(lang, "importReplace")
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => setImportMode("append"),
 									className: "min-h-[44px] rounded-xl border px-3 py-2 text-left text-xs font-semibold",
@@ -15947,16 +16088,16 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 									children: formatT(lang, "importAppend")
 								})]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("label", {
 								className: "flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold",
 								style: {
 									backgroundColor: "var(--accent)",
 									color: "var(--accent-fg)"
 								},
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileUp, { className: "h-4 w-4" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "importFileBtn") }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									/* @__PURE__ */ import_jsx_runtime.jsx(FileUp, { className: "h-4 w-4" }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "importFileBtn") }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 										type: "file",
 										accept: ".html,.htm,.json,text/html,application/json",
 										disabled: isBusy,
@@ -15969,26 +16110,26 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 									})
 								]
 							}),
-							lastImportReport && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							lastImportReport && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "space-y-2 rounded-2xl border p-3.5 text-xs",
 								style: {
 									backgroundColor: "var(--bg-surface)",
 									borderColor: "var(--border-strong)"
 								},
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "flex items-center gap-2 font-bold text-emerald-600 dark:text-emerald-400",
 										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "h-4 w-4" }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "importSuccessTitle") }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "h-4 w-4" }),
+											/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "importSuccessTitle") }),
+											/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 												className: "font-mono-tabular ml-auto text-[11px]",
 												style: { color: "var(--text-muted)" },
 												children: [lastImportReport.durationMs, " ms"]
 											})
 										]
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "font-mono-tabular",
 										children: formatT(lang, "importSummaryStats", {
 											b: lastImportReport.bookmarksCount.toLocaleString(),
@@ -15997,14 +16138,14 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 											i: lastImportReport.iconsDeduplicated.toLocaleString()
 										})
 									}),
-									lastImportReport.warnings.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									lastImportReport.warnings.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "space-y-1.5 pt-1",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 											className: "font-semibold text-amber-600 dark:text-amber-400",
 											children: formatT(lang, "warningsTitle", { n: lastImportReport.warnings.length })
-										}), lastImportReport.warnings.map((w) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										}), lastImportReport.warnings.map((w) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: "rounded-xl border border-amber-500/30 bg-amber-500/10 p-2 text-[11px]",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 												className: "font-medium",
 												children: [
 													lang === "ru" ? w.messageRu : w.messageEn,
@@ -16012,7 +16153,7 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 													w.count,
 													")"
 												]
-											}), w.sample && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											}), w.sample && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 												className: "font-mono-tabular mt-0.5 truncate opacity-80",
 												children: w.sample
 											})]
@@ -16021,14 +16162,14 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 								]
 							})
 						] }),
-						tab === "export" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						tab === "export" && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "mb-1.5 text-xs font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "exportTargetLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "grid grid-cols-1 gap-2 sm:grid-cols-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => handleTargetChange("firefox"),
 									className: "min-h-[48px] rounded-xl border px-3 py-2 text-left text-xs font-semibold",
@@ -16037,7 +16178,7 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 										borderColor: exportTarget === "firefox" ? "var(--accent)" : "var(--border-subtle)"
 									},
 									children: formatT(lang, "firefoxTarget")
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => handleTargetChange("chromium"),
 									className: "min-h-[48px] rounded-xl border px-3 py-2 text-left text-xs font-semibold",
@@ -16048,7 +16189,7 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 									children: formatT(lang, "chromiumTarget")
 								})]
 							})] }),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								disabled: !hasData || isBusy,
 								onClick: () => onAnalyzeExport(exportTarget),
@@ -16057,43 +16198,43 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 									borderColor: "var(--border-strong)",
 									backgroundColor: "var(--bg-surface)"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(TriangleAlert, {
 									className: "h-4 w-4",
 									style: { color: "var(--accent)" }
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "analyzeExportBtn") })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "analyzeExportBtn") })]
 							}),
-							conflictReport && conflictReport.target === exportTarget && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							conflictReport && conflictReport.target === exportTarget && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "space-y-3 rounded-2xl border p-3.5 text-xs",
 								style: {
 									backgroundColor: "var(--bg-surface)",
 									borderColor: "var(--border-strong)"
 								},
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "font-bold",
 										children: formatT(lang, "conflictReportTitle")
 									}),
-									!conflictReport.hasAnyConflicts ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									!conflictReport.hasAnyConflicts ? /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "flex items-start gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-emerald-700 dark:text-emerald-300",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "mt-0.5 h-4 w-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "noConflictsText", {
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleCheck, { className: "mt-0.5 h-4 w-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "noConflictsText", {
 											b: conflictReport.totalBookmarks.toLocaleString(),
 											f: conflictReport.totalFolders.toLocaleString(),
 											s: conflictReport.totalSeparators.toLocaleString()
 										}) })]
-									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "space-y-2.5",
 										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 												style: { color: "var(--text-muted)" },
 												children: formatT(lang, "conflictsDetectedText")
 											}),
-											conflictReport.tags.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+											conflictReport.tags.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 												title: formatT(lang, "conflictTags"),
 												count: conflictReport.tags.count,
 												samples: conflictReport.tags.samples,
 												expanded: expandedCategory === "tags",
 												onToggleSamples: () => setExpandedCategory(expandedCategory === "tags" ? null : "tags"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 													value: exportOptions.tagsStrategy,
 													onChange: (e) => setExportOptions((prev) => ({
 														...prev,
@@ -16105,28 +16246,28 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 														borderColor: "var(--border-strong)"
 													},
 													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "append-to-title",
 															children: formatT(lang, "strategyAppendTitle")
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "omit",
 															children: formatT(lang, "strategyOmit")
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "keep-raw",
 															children: formatT(lang, "strategyKeepRaw")
 														})
 													]
 												})
 											}),
-											conflictReport.keywords.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+											conflictReport.keywords.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 												title: formatT(lang, "conflictKeywords"),
 												count: conflictReport.keywords.count,
 												samples: conflictReport.keywords.samples,
 												expanded: expandedCategory === "keywords",
 												onToggleSamples: () => setExpandedCategory(expandedCategory === "keywords" ? null : "keywords"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 													value: exportOptions.keywordsStrategy,
 													onChange: (e) => setExportOptions((prev) => ({
 														...prev,
@@ -16138,28 +16279,28 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 														borderColor: "var(--border-strong)"
 													},
 													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "append-to-title",
 															children: formatT(lang, "strategyAppendTitle")
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "omit",
 															children: formatT(lang, "strategyOmit")
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "keep-raw",
 															children: formatT(lang, "strategyKeepRaw")
 														})
 													]
 												})
 											}),
-											conflictReport.separators.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+											conflictReport.separators.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 												title: formatT(lang, "conflictSeparators"),
 												count: conflictReport.separators.count,
 												samples: conflictReport.separators.samples,
 												expanded: expandedCategory === "separators",
 												onToggleSamples: () => setExpandedCategory(expandedCategory === "separators" ? null : "separators"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 													value: exportOptions.separatorsStrategy,
 													onChange: (e) => setExportOptions((prev) => ({
 														...prev,
@@ -16171,28 +16312,28 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 														borderColor: "var(--border-strong)"
 													},
 													children: [
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "convert-folder",
 															children: formatT(lang, "strategyConvertFolder")
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "omit",
 															children: formatT(lang, "strategyOmit")
 														}),
-														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+														/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 															value: "keep-raw",
 															children: formatT(lang, "strategyKeepRaw")
 														})
 													]
 												})
 											}),
-											conflictReport.placeUrls.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+											conflictReport.placeUrls.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 												title: formatT(lang, "conflictPlace"),
 												count: conflictReport.placeUrls.count,
 												samples: conflictReport.placeUrls.samples,
 												expanded: expandedCategory === "place",
 												onToggleSamples: () => setExpandedCategory(expandedCategory === "place" ? null : "place"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 													value: exportOptions.placeUrlsStrategy,
 													onChange: (e) => setExportOptions((prev) => ({
 														...prev,
@@ -16203,22 +16344,22 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 														backgroundColor: "var(--bg-elevated)",
 														borderColor: "var(--border-strong)"
 													},
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "omit",
 														children: formatT(lang, "strategyOmit")
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													}), /* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "keep",
 														children: formatT(lang, "strategyKeepRaw")
 													})]
 												})
 											}),
-											conflictReport.descriptions.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+											conflictReport.descriptions.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 												title: formatT(lang, "conflictDescriptions"),
 												count: conflictReport.descriptions.count,
 												samples: conflictReport.descriptions.samples,
 												expanded: expandedCategory === "desc",
 												onToggleSamples: () => setExpandedCategory(expandedCategory === "desc" ? null : "desc"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 													value: exportOptions.descriptionsStrategy,
 													onChange: (e) => setExportOptions((prev) => ({
 														...prev,
@@ -16229,22 +16370,22 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 														backgroundColor: "var(--bg-elevated)",
 														borderColor: "var(--border-strong)"
 													},
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "omit",
 														children: formatT(lang, "strategyOmit")
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													}), /* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "keep",
 														children: formatT(lang, "strategyKeepRaw")
 													})]
 												})
 											}),
-											conflictReport.charsetOrIconUri.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+											conflictReport.charsetOrIconUri.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 												title: formatT(lang, "conflictMeta"),
 												count: conflictReport.charsetOrIconUri.count,
 												samples: conflictReport.charsetOrIconUri.samples,
 												expanded: expandedCategory === "meta",
 												onToggleSamples: () => setExpandedCategory(expandedCategory === "meta" ? null : "meta"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 													value: exportOptions.metaStrategy,
 													onChange: (e) => setExportOptions((prev) => ({
 														...prev,
@@ -16255,22 +16396,22 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 														backgroundColor: "var(--bg-elevated)",
 														borderColor: "var(--border-strong)"
 													},
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "omit",
 														children: formatT(lang, "strategyOmit")
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													}), /* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "keep-raw",
 														children: formatT(lang, "strategyKeepRaw")
 													})]
 												})
 											}),
-											conflictReport.fileUrls.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+											conflictReport.fileUrls.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 												title: formatT(lang, "conflictFileUrls"),
 												count: conflictReport.fileUrls.count,
 												samples: conflictReport.fileUrls.samples,
 												expanded: expandedCategory === "file",
 												onToggleSamples: () => setExpandedCategory(expandedCategory === "file" ? null : "file"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 													value: exportOptions.fileUrlsStrategy,
 													onChange: (e) => setExportOptions((prev) => ({
 														...prev,
@@ -16281,22 +16422,22 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 														backgroundColor: "var(--bg-elevated)",
 														borderColor: "var(--border-strong)"
 													},
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "keep",
 														children: formatT(lang, "strategyKeepRaw")
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													}), /* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "omit",
 														children: formatT(lang, "strategyOmit")
 													})]
 												})
 											}),
-											conflictReport.invalidOrEmptyUrls.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+											conflictReport.invalidOrEmptyUrls.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 												title: formatT(lang, "conflictInvalidUrls"),
 												count: conflictReport.invalidOrEmptyUrls.count,
 												samples: conflictReport.invalidOrEmptyUrls.samples,
 												expanded: expandedCategory === "invalid",
 												onToggleSamples: () => setExpandedCategory(expandedCategory === "invalid" ? null : "invalid"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+												children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 													value: exportOptions.invalidUrlsStrategy,
 													onChange: (e) => setExportOptions((prev) => ({
 														...prev,
@@ -16307,10 +16448,10 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 														backgroundColor: "var(--bg-elevated)",
 														borderColor: "var(--border-strong)"
 													},
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "omit",
 														children: formatT(lang, "strategyOmit")
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+													}), /* @__PURE__ */ import_jsx_runtime.jsx("option", {
 														value: "keep",
 														children: formatT(lang, "strategyKeepRaw")
 													})]
@@ -16318,13 +16459,13 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 											})
 										]
 									}),
-									conflictReport.duplicateUrls.count > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ConflictOptionRow, {
+									conflictReport.duplicateUrls.count > 0 && /* @__PURE__ */ import_jsx_runtime.jsx(ConflictOptionRow, {
 										title: formatT(lang, "conflictDuplicates"),
 										count: conflictReport.duplicateUrls.count,
 										samples: conflictReport.duplicateUrls.samples,
 										expanded: expandedCategory === "dup",
 										onToggleSamples: () => setExpandedCategory(expandedCategory === "dup" ? null : "dup"),
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+										children: /* @__PURE__ */ import_jsx_runtime.jsxs("select", {
 											value: exportOptions.duplicateUrlsStrategy,
 											onChange: (e) => setExportOptions((prev) => ({
 												...prev,
@@ -16335,10 +16476,10 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 												backgroundColor: "var(--bg-elevated)",
 												borderColor: "var(--border-strong)"
 											},
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("option", {
 												value: "keep",
 												children: formatT(lang, "strategyKeepDuplicates")
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("option", {
 												value: "deduplicate",
 												children: formatT(lang, "strategyDeduplicate")
 											})]
@@ -16346,7 +16487,7 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 									})
 								]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								disabled: !hasData || isBusy,
 								onClick: () => onRunExport(exportTarget, exportOptions),
@@ -16355,27 +16496,27 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 									backgroundColor: "var(--accent)",
 									color: "var(--accent-fg)"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "downloadExportBtn") })]
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "downloadExportBtn") })]
 							})
 						] }),
-						tab === "backup" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						tab === "backup" && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "space-y-3.5",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "space-y-3 rounded-2xl border p-3.5 text-xs leading-relaxed",
 								style: {
 									backgroundColor: "var(--bg-surface)",
 									borderColor: "var(--border-subtle)"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "mb-1 flex items-center gap-2 text-sm font-bold",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderArchive, {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderArchive, {
 										className: "h-4 w-4",
 										style: { color: "var(--accent)" }
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "backupTitle") })]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "backupTitle") })]
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 									style: { color: "var(--text-muted)" },
 									children: formatT(lang, "backupDesc")
-								})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								})] }), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									disabled: !hasData || isBusy,
 									onClick: onExportBackup,
@@ -16384,17 +16525,17 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 										backgroundColor: "var(--accent)",
 										color: "var(--accent-fg)"
 									},
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "exportBackupBtn") })]
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "exportBackupBtn") })]
 								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "space-y-2.5 rounded-2xl border p-3.5",
 								style: {
 									backgroundColor: "var(--bg-surface)",
 									borderColor: "var(--border-strong)"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "grid grid-cols-1 gap-2 sm:grid-cols-2",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => setImportMode("replace"),
 										className: "min-h-[42px] rounded-xl border px-3 text-xs font-semibold transition-colors",
@@ -16403,7 +16544,7 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 											borderColor: importMode === "replace" ? "var(--accent)" : "var(--border-subtle)"
 										},
 										children: formatT(lang, "importReplace")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => setImportMode("append"),
 										className: "min-h-[42px] rounded-xl border px-3 text-xs font-semibold transition-colors",
@@ -16413,19 +16554,19 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 										},
 										children: formatT(lang, "importAppend")
 									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("label", {
 									className: "flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold",
 									style: {
 										borderColor: "var(--border-strong)",
 										backgroundColor: "var(--bg-elevated)"
 									},
 									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileUp, {
+										/* @__PURE__ */ import_jsx_runtime.jsx(FileUp, {
 											className: "h-4 w-4",
 											style: { color: "var(--accent)" }
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "importBackupBtn") }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "importBackupBtn") }),
+										/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 											type: "file",
 											accept: ".json,.bmvault.json,application/json",
 											disabled: isBusy,
@@ -16446,19 +16587,19 @@ var ImportExportBackupModal = ({ isOpen, initialTab, lang, hasData, isBusy, prog
 		})
 	});
 };
-var ConflictOptionRow = ({ title, count, samples, expanded, onToggleSamples, children }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+var ConflictOptionRow = ({ title, count, samples, expanded, onToggleSamples, children }) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 	className: "rounded-xl border p-2.5",
 	style: {
 		backgroundColor: "var(--bg-elevated)",
 		borderColor: "var(--border-subtle)"
 	},
 	children: [
-		/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "flex items-center justify-between gap-2",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+			children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 				className: "font-semibold",
 				children: title
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 				type: "button",
 				onClick: onToggleSamples,
 				className: "font-mono-tabular min-h-[32px] rounded-lg px-2 text-[11px] font-semibold",
@@ -16474,21 +16615,21 @@ var ConflictOptionRow = ({ title, count, samples, expanded, onToggleSamples, chi
 			})]
 		}),
 		children,
-		expanded && samples.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		expanded && samples.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 			className: "mt-2 max-h-36 space-y-1 overflow-y-auto rounded-xl border p-2 text-[11px]",
 			style: {
 				backgroundColor: "var(--bg-surface)",
 				borderColor: "var(--border-subtle)"
 			},
-			children: samples.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			children: samples.map((s) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "truncate",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "font-medium",
 						children: s.title
 					}),
 					" ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 						className: "font-mono-tabular opacity-75",
 						children: [
 							"(",
@@ -16503,8 +16644,8 @@ var ConflictOptionRow = ({ title, count, samples, expanded, onToggleSamples, chi
 });
 // src/components/InspectorSheet.tsx
 var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder, onEdit, onMove, onCopy, onCut, onDelete, onAddBelow }) => {
-	const [iconPreview, setIconPreview] = (0, import_react.useState)(null);
-	(0, import_react.useEffect)(() => {
+	const [iconPreview, setIconPreview] = import_react.useState(null);
+	import_react.useEffect(() => {
 		if (!node?.iconHash) {
 			setIconPreview(null);
 			return;
@@ -16524,10 +16665,10 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 	const rootLabel = formatT(lang, "allBookmarks");
 	const folderPath = getFolderPathString(index, node.parentId, rootLabel);
 	const rawEntries = node.rawAttributes ? Object.entries(node.rawAttributes) : [];
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			onClick: (e) => e.stopPropagation(),
 			className: "flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
 			style: {
@@ -16536,19 +16677,19 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 				color: "var(--text-main)"
 			},
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "flex justify-center pt-2.5 sm:hidden",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						className: "h-1.5 w-10 rounded-full opacity-40",
 						style: { backgroundColor: "var(--text-muted)" }
 					})
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-start justify-between gap-3 border-b px-4 py-3",
 					style: { borderColor: "var(--border-subtle)" },
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex min-w-0 items-center gap-3",
-						children: [iconPreview ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+						children: [iconPreview ? /* @__PURE__ */ import_jsx_runtime.jsx("img", {
 							src: iconPreview,
 							alt: "",
 							className: "h-9 w-9 shrink-0 rounded-xl border p-1 object-contain",
@@ -16556,163 +16697,163 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 								borderColor: "var(--border-subtle)",
 								backgroundColor: "var(--bg-surface)"
 							}
-						}) : null, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						}) : null, /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "min-w-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "text-[11px] font-semibold uppercase tracking-wide",
 								style: { color: "var(--accent)" },
 								children: formatT(lang, "inspectorTitle")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 								className: "mt-0.5 break-words text-base font-bold leading-snug",
 								children: node.type === "separator" ? formatT(lang, "separatorLine") : node.title || node.url || "(untitled)"
 							})]
 						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: onClose,
 						className: "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl",
 						style: { color: "var(--text-muted)" },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex-1 space-y-3 overflow-y-auto px-4 py-3 text-sm",
 					children: [
-						node.url && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						node.url && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "rounded-xl border p-3",
 							style: {
 								backgroundColor: "var(--bg-surface)",
 								borderColor: "var(--border-subtle)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "text-[11px] font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "urlLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "font-mono-tabular mt-1 break-all text-xs select-all",
 								children: node.url
 							})]
 						}),
-						node.description && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						node.description && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "rounded-xl border p-3",
 							style: {
 								backgroundColor: "var(--bg-surface)",
 								borderColor: "var(--border-subtle)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "text-[11px] font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "descriptionLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed",
 								children: node.description
 							})]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "divide-y rounded-xl border text-xs",
 							style: {
 								backgroundColor: "var(--bg-surface)",
 								borderColor: "var(--border-subtle)"
 							},
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex justify-between gap-3 px-3 py-2.5",
 									style: { borderColor: "var(--border-subtle)" },
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										style: { color: "var(--text-muted)" },
 										children: formatT(lang, "colFolder")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "text-right font-medium",
 										children: folderPath
 									})]
 								}),
-								node.tags && node.tags.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								node.tags && node.tags.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex justify-between gap-3 px-3 py-2.5",
 									style: { borderColor: "var(--border-subtle)" },
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										style: { color: "var(--text-muted)" },
 										children: formatT(lang, "colTags")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "text-right font-semibold",
 										style: { color: "var(--accent)" },
 										children: node.tags.join(", ")
 									})]
 								}),
-								node.keyword && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								node.keyword && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex justify-between gap-3 px-3 py-2.5",
 									style: { borderColor: "var(--border-subtle)" },
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										style: { color: "var(--text-muted)" },
 										children: formatT(lang, "colKeyword")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-mono-tabular text-right",
 										children: node.keyword
 									})]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex justify-between gap-3 px-3 py-2.5",
 									style: { borderColor: "var(--border-subtle)" },
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										style: { color: "var(--text-muted)" },
 										children: formatT(lang, "addedDate")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-mono-tabular text-right",
 										children: formatTimestamp(node.addDate, lang, true)
 									})]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex justify-between gap-3 px-3 py-2.5",
 									style: { borderColor: "var(--border-subtle)" },
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										style: { color: "var(--text-muted)" },
 										children: formatT(lang, "modifiedDate")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-mono-tabular text-right",
 										children: formatTimestamp(node.lastModified, lang, true)
 									})]
 								}),
-								node.charset && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								node.charset && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex justify-between gap-3 px-3 py-2.5",
 									style: { borderColor: "var(--border-subtle)" },
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										style: { color: "var(--text-muted)" },
 										children: formatT(lang, "colCharset")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-mono-tabular text-right",
 										children: node.charset
 									})]
 								}),
-								node.iconUri && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								node.iconUri && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex flex-col gap-1 px-3 py-2.5",
 									style: { borderColor: "var(--border-subtle)" },
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										style: { color: "var(--text-muted)" },
 										children: formatT(lang, "iconUriLabel")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-mono-tabular break-all text-[11px]",
 										children: node.iconUri
 									})]
 								}),
-								(rawEntries.length > 0 || node.extraIcons && node.extraIcons.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								(rawEntries.length > 0 || node.extraIcons && node.extraIcons.length > 0) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex flex-col gap-1 px-3 py-2.5",
 									style: { borderColor: "var(--border-subtle)" },
 									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "font-semibold",
 											style: { color: "var(--text-muted)" },
 											children: formatT(lang, "rawAttributes")
 										}),
-										rawEntries.map(([k, v]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										rawEntries.map(([k, v]) => /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: "font-mono-tabular flex justify-between gap-2 text-[11px]",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 												style: { color: "var(--text-muted)" },
 												children: k
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 												className: "break-all text-right",
 												children: v
 											})]
 										}, k)),
-										node.extraIcons && node.extraIcons.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										node.extraIcons && node.extraIcons.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: "font-mono-tabular text-[11px]",
 											style: { color: "var(--text-muted)" },
 											children: ["EXTRA ICON ATTRIBUTES: ", node.extraIcons.length]
@@ -16721,20 +16862,20 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "rounded-xl border p-3",
 							style: {
 								backgroundColor: "var(--bg-surface)",
 								borderColor: "var(--border-subtle)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "mb-2 text-xs font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "addBelowSelected")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "grid grid-cols-3 gap-2",
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "button",
 										onClick: () => {
 											onClose();
@@ -16745,9 +16886,9 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 											borderColor: "var(--border-strong)",
 											backgroundColor: "var(--bg-elevated)"
 										},
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "h-3.5 w-3.5" }), formatT(lang, "bookmark")]
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, { className: "h-3.5 w-3.5" }), formatT(lang, "bookmark")]
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "button",
 										onClick: () => {
 											onClose();
@@ -16758,9 +16899,9 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 											borderColor: "var(--border-strong)",
 											backgroundColor: "var(--bg-elevated)"
 										},
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "h-3.5 w-3.5" }), formatT(lang, "folder")]
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, { className: "h-3.5 w-3.5" }), formatT(lang, "folder")]
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 										type: "button",
 										onClick: () => {
 											onClose();
@@ -16771,21 +16912,21 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 											borderColor: "var(--border-strong)",
 											backgroundColor: "var(--bg-elevated)"
 										},
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minus, { className: "h-3.5 w-3.5" }), "HR"]
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(Minus, { className: "h-3.5 w-3.5" }), "HR"]
 									})
 								]
 							})]
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "grid grid-cols-2 gap-2 border-t p-3 pb-safe sm:grid-cols-3",
 					style: {
 						borderColor: "var(--border-subtle)",
 						backgroundColor: "var(--bg-surface)"
 					},
 					children: [
-						node.type === "bookmark" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						node.type === "bookmark" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => {
 								onClose();
@@ -16796,9 +16937,9 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 								backgroundColor: "var(--accent)",
 								color: "var(--accent-fg)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ExternalLink, { className: "h-4 w-4" }), formatT(lang, "openInBrowser")]
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(ExternalLink, { className: "h-4 w-4" }), formatT(lang, "openInBrowser")]
 						}),
-						node.type === "folder" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						node.type === "folder" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => {
 								onClose();
@@ -16809,9 +16950,9 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 								backgroundColor: "var(--accent)",
 								color: "var(--accent-fg)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderOpen, { className: "h-4 w-4" }), formatT(lang, "open")]
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderOpen, { className: "h-4 w-4" }), formatT(lang, "open")]
 						}),
-						node.type !== "separator" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						node.type !== "separator" && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => {
 								onClose();
@@ -16822,9 +16963,9 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 								borderColor: "var(--border-strong)",
 								backgroundColor: "var(--bg-elevated)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-4 w-4" }), formatT(lang, "edit")]
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Pencil, { className: "h-4 w-4" }), formatT(lang, "edit")]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => {
 								onClose();
@@ -16835,9 +16976,9 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 								borderColor: "var(--border-strong)",
 								backgroundColor: "var(--bg-elevated)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderInput, { className: "h-4 w-4" }), formatT(lang, "move")]
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, { className: "h-4 w-4" }), formatT(lang, "move")]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => {
 								onClose();
@@ -16848,9 +16989,9 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 								borderColor: "var(--border-strong)",
 								backgroundColor: "var(--bg-elevated)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Copy, { className: "h-4 w-4" }), formatT(lang, "copy")]
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-4 w-4" }), formatT(lang, "copy")]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => {
 								onClose();
@@ -16861,16 +17002,16 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 								borderColor: "var(--border-strong)",
 								backgroundColor: "var(--bg-elevated)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Scissors, { className: "h-4 w-4" }), formatT(lang, "cut")]
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Scissors, { className: "h-4 w-4" }), formatT(lang, "cut")]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => {
 								onClose();
 								onDelete(node);
 							},
 							className: "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 text-xs font-semibold text-red-600 dark:text-red-400",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "h-4 w-4" }), formatT(lang, "delete")]
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "h-4 w-4" }), formatT(lang, "delete")]
 						})
 					]
 				})
@@ -16880,8 +17021,8 @@ var InspectorSheet = ({ node, index, lang, onClose, onOpenBrowser, onOpenFolder,
 };
 // src/hooks/useOnlineStatus.ts
 function useOnlineStatus() {
-	const [isOnline, setIsOnline] = (0, import_react.useState)(typeof navigator !== "undefined" ? navigator.onLine : true);
-	(0, import_react.useEffect)(() => {
+	const [isOnline, setIsOnline] = import_react.useState(typeof navigator !== "undefined" ? navigator.onLine : true);
+	import_react.useEffect(() => {
 		const onOnline = () => setIsOnline(true);
 		const onOffline = () => setIsOnline(false);
 		window.addEventListener("online", onOnline);
@@ -16896,14 +17037,14 @@ function useOnlineStatus() {
 // src/components/OfflineIndicator.tsx
 var OfflineIndicator = ({ lang }) => {
 	if (useOnlineStatus()) return null;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "flex items-center gap-2 border-b px-3 py-1.5 text-xs font-medium",
 		style: {
 			backgroundColor: "rgba(217, 119, 6, 0.14)",
 			borderColor: "rgba(217, 119, 6, 0.35)",
 			color: "var(--text-main)"
 		},
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(WifiOff, { className: "h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(WifiOff, { className: "h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 			className: "truncate",
 			children: formatT(lang, "offlineMode")
 		})]
@@ -16911,10 +17052,10 @@ var OfflineIndicator = ({ lang }) => {
 };
 // src/hooks/usePWAInstall.ts
 function usePWAInstall() {
-	const [deferredPrompt, setDeferredPrompt] = (0, import_react.useState)(null);
-	const [isInstalled, setIsInstalled] = (0, import_react.useState)(false);
-	const [isIOS, setIsIOS] = (0, import_react.useState)(false);
-	(0, import_react.useEffect)(() => {
+	const [deferredPrompt, setDeferredPrompt] = import_react.useState(null);
+	const [isInstalled, setIsInstalled] = import_react.useState(false);
+	const [isIOS, setIsIOS] = import_react.useState(false);
+	import_react.useEffect(() => {
 		const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
 		setIsInstalled(isStandalone);
 		const ua = window.navigator.userAgent.toLowerCase();
@@ -16955,9 +17096,9 @@ function usePWAInstall() {
 // src/components/PWAInstallButton.tsx
 var PWAInstallButton = ({ lang }) => {
 	const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-	const [showIOSGuide, setShowIOSGuide] = (0, import_react.useState)(false);
+	const [showIOSGuide, setShowIOSGuide] = import_react.useState(false);
 	if (isInstalled) return null;
-	if (isInstallable) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+	if (isInstallable) return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 		type: "button",
 		onClick: () => void install(),
 		className: "flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-transform active:scale-95",
@@ -16965,12 +17106,12 @@ var PWAInstallButton = ({ lang }) => {
 			backgroundColor: "var(--accent)",
 			color: "var(--accent-fg)"
 		},
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "h-4 w-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 			className: "whitespace-nowrap",
 			children: formatT(lang, "installApp")
 		})]
 	});
-	if (isIOS) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+	if (isIOS) return /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 		type: "button",
 		onClick: () => setShowIOSGuide(true),
 		className: "flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-transform active:scale-95",
@@ -16979,13 +17120,13 @@ var PWAInstallButton = ({ lang }) => {
 			backgroundColor: "var(--bg-elevated)",
 			color: "var(--text-main)"
 		},
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "h-4 w-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+		children: [/* @__PURE__ */ import_jsx_runtime.jsx(Download, { className: "h-4 w-4 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 			className: "whitespace-nowrap",
 			children: formatT(lang, "installOnIos")
 		})]
-	}), showIOSGuide && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	}), showIOSGuide && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			className: "w-full max-w-sm rounded-2xl border p-5 shadow-xl",
 			style: {
 				backgroundColor: "var(--bg-elevated)",
@@ -16993,25 +17134,25 @@ var PWAInstallButton = ({ lang }) => {
 				color: "var(--text-main)"
 			},
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex items-center justify-between gap-2",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 						className: "text-base font-bold",
 						children: formatT(lang, "installOnIos")
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: () => setShowIOSGuide(false),
 						className: "flex h-10 w-10 items-center justify-center rounded-xl",
 						style: { color: "var(--text-muted)" },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+				/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 					className: "mt-3 text-sm leading-relaxed",
 					style: { color: "var(--text-muted)" },
 					children: lang === "ru" ? "1. Нажмите кнопку «Поделиться» на панели Safari.\n2. Выберите «На экран „Домой“»." : "1. Tap the Share button in the Safari toolbar.\n2. Scroll down and tap Add to Home Screen."
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 					type: "button",
 					onClick: () => setShowIOSGuide(false),
 					className: "mt-4 min-h-[44px] w-full rounded-xl font-semibold",
@@ -17062,9 +17203,9 @@ var ALL_COLUMNS = [
 	}
 ];
 var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatabase }) => {
-	const [storageInfo, setStorageInfo] = (0, import_react.useState)(null);
-	const [confirmClear, setConfirmClear] = (0, import_react.useState)(false);
-	(0, import_react.useEffect)(() => {
+	const [storageInfo, setStorageInfo] = import_react.useState(null);
+	const [confirmClear, setConfirmClear] = import_react.useState(false);
+	import_react.useEffect(() => {
 		if (!isOpen) {
 			setConfirmClear(false);
 			return;
@@ -17078,10 +17219,10 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 		if (exists && settings.visibleColumns.length === 1) return;
 		onUpdateSettings({ visibleColumns: exists ? settings.visibleColumns.filter((c) => c !== col) : [...settings.visibleColumns, col] });
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			onClick: (e) => e.stopPropagation(),
 			className: "flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-2xl",
 			style: {
@@ -17089,38 +17230,38 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 				borderColor: "var(--border-strong)",
 				color: "var(--text-main)"
 			},
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex items-center justify-between gap-2 border-b px-4 py-3",
 				style: { borderColor: "var(--border-subtle)" },
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 					className: "text-base font-bold",
 					children: formatT(lang, "settings")
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 					type: "button",
 					onClick: onClose,
 					className: "flex h-10 w-10 items-center justify-center rounded-xl",
 					style: { color: "var(--text-muted)" },
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+					children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex-1 space-y-4 overflow-y-auto p-4 pb-safe text-sm",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "rounded-2xl border p-3.5",
 						style: {
 							backgroundColor: "var(--bg-surface)",
 							borderColor: "var(--border-subtle)"
 						},
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "mb-2 flex items-center justify-between text-xs font-semibold",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "scaleLabel") }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "scaleLabel") }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 									className: "font-mono-tabular",
 									style: { color: "var(--accent)" },
 									children: [Math.round(settings.uiScale * 100), "%"]
 								})]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 								type: "range",
 								min: 80,
 								max: 140,
@@ -17129,32 +17270,32 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 								onChange: (e) => onUpdateSettings({ uiScale: Number(e.target.value) / 100 }),
 								className: "h-8 w-full accent-[var(--accent)]"
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "font-mono-tabular flex justify-between text-[10px]",
 								style: { color: "var(--text-muted)" },
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "80%" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "100%" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "140%" })
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "80%" }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "100%" }),
+									/* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "140%" })
 								]
 							})
 						]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "grid grid-cols-2 gap-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "rounded-2xl border p-3",
 							style: {
 								backgroundColor: "var(--bg-surface)",
 								borderColor: "var(--border-subtle)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "mb-2 text-xs font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "languageLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "grid grid-cols-2 gap-1.5",
-								children: ["ru", "en"].map((l) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								children: ["ru", "en"].map((l) => /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => onUpdateSettings({ language: l }),
 									className: "min-h-[40px] rounded-xl border text-xs font-bold uppercase",
@@ -17166,19 +17307,19 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 									children: l
 								}, l))
 							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "rounded-2xl border p-3",
 							style: {
 								backgroundColor: "var(--bg-surface)",
 								borderColor: "var(--border-subtle)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "mb-2 text-xs font-semibold",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "themeLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "grid grid-cols-2 gap-1.5",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => onUpdateSettings({ theme: "light" }),
 									className: "flex min-h-[40px] items-center justify-center rounded-xl border",
@@ -17188,8 +17329,8 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 										borderColor: settings.theme === "light" ? "var(--accent)" : "var(--border-subtle)"
 									},
 									"aria-label": "Light theme",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "h-4 w-4" })
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(Sun, { className: "h-4 w-4" })
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => onUpdateSettings({ theme: "dark" }),
 									className: "flex min-h-[40px] items-center justify-center rounded-xl border",
@@ -17199,23 +17340,23 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 										borderColor: settings.theme === "dark" ? "var(--accent)" : "var(--border-subtle)"
 									},
 									"aria-label": "Dark theme",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Moon, { className: "h-4 w-4" })
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(Moon, { className: "h-4 w-4" })
 								})]
 							})]
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "rounded-2xl border p-3.5",
 						style: {
 							backgroundColor: "var(--bg-surface)",
 							borderColor: "var(--border-subtle)"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "mb-2 flex items-center justify-between",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "text-xs font-semibold",
 								children: formatT(lang, "columns")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "button",
 								onClick: () => onUpdateSettings({
 									columnWidths: { ...DEFAULT_COLUMN_WIDTHS },
@@ -17224,13 +17365,13 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 								}),
 								className: "flex min-h-[34px] items-center gap-1 rounded-xl px-2 text-[11px] font-semibold",
 								style: { color: "var(--accent)" },
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "resetOrder") })]
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(RotateCcw, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "resetOrder") })]
 							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "grid grid-cols-2 gap-1.5",
 							children: ALL_COLUMNS.map((c) => {
 								const active = settings.visibleColumns.includes(c.id);
-								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								return /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									onClick: () => toggleColumn(c.id),
 									className: "min-h-[40px] rounded-xl border px-3 text-left text-xs font-medium",
@@ -17244,34 +17385,34 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 							})
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "space-y-2.5 rounded-2xl border p-3.5",
 						style: {
 							backgroundColor: "var(--bg-surface)",
 							borderColor: "var(--border-subtle)"
 						},
-						children: [storageInfo && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						children: [storageInfo && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "flex justify-between text-xs",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "storageStatsLabel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "font-mono-tabular font-semibold",
 								children: formatBytes(storageInfo.usageBytes)
 							})]
-						}), !confirmClear ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						}), !confirmClear ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 							type: "button",
 							onClick: () => setConfirmClear(true),
 							className: "flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-red-500/40 bg-red-500/10 text-xs font-semibold text-red-600 dark:text-red-400",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "clearDbBtn") })]
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "clearDbBtn") })]
+						}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "space-y-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3 text-xs",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 								className: "font-medium text-red-700 dark:text-red-300",
 								children: formatT(lang, "clearDbConfirm")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => setConfirmClear(false),
 									className: "min-h-[40px] flex-1 rounded-xl border font-semibold",
@@ -17280,7 +17421,7 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 										borderColor: "var(--border-subtle)"
 									},
 									children: formatT(lang, "cancel")
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => {
 										setConfirmClear(false);
@@ -17300,9 +17441,9 @@ var SettingsModal = ({ isOpen, settings, onClose, onUpdateSettings, onClearDatab
 };
 // src/components/TagEditModal.tsx
 var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDeleteTag }) => {
-	const [nameInput, setNameInput] = (0, import_react.useState)("");
-	const [confirmDelete, setConfirmDelete] = (0, import_react.useState)(false);
-	(0, import_react.useEffect)(() => {
+	const [nameInput, setNameInput] = import_react.useState("");
+	const [confirmDelete, setConfirmDelete] = import_react.useState(false);
+	import_react.useEffect(() => {
 		if (tag) {
 			setNameInput(tag.name);
 			setConfirmDelete(false);
@@ -17328,10 +17469,10 @@ var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDelete
 		onRenameTag(tag.key, uniqueNames);
 		onClose();
 	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 		className: "fixed inset-0 z-[60] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-4",
 		onClick: onClose,
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 			onClick: (e) => e.stopPropagation(),
 			className: "w-full max-w-md rounded-t-3xl border p-4 pb-safe shadow-2xl sm:rounded-2xl sm:p-5",
 			style: {
@@ -17340,46 +17481,46 @@ var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDelete
 				color: "var(--text-main)"
 			},
 			children: [
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "mb-3 flex items-center justify-between gap-2",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex min-w-0 items-center gap-2",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
 							style: {
 								backgroundColor: "var(--accent-soft)",
 								color: "var(--accent)"
 							},
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-4 w-4" })
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(Tag, { className: "h-4 w-4" })
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "min-w-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 								className: "truncate text-base font-bold",
 								children: formatT(lang, "editTagTitle")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 								className: "truncate text-[11px]",
 								style: { color: "var(--text-muted)" },
 								children: formatT(lang, "tagAffectedBookmarks", { n: tag.count })
 							})]
 						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 						type: "button",
 						onClick: onClose,
 						className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
 						style: { color: "var(--text-muted)" },
 						"aria-label": formatT(lang, "close"),
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 					})]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+				/* @__PURE__ */ import_jsx_runtime.jsxs("form", {
 					onSubmit: handleSubmit,
 					className: "space-y-3 text-xs",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("label", {
 							className: "mb-1 block font-semibold",
 							style: { color: "var(--text-muted)" },
 							children: formatT(lang, "tagNameLabel")
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("input", {
 							type: "text",
 							autoFocus: true,
 							value: nameInput,
@@ -17391,7 +17532,7 @@ var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDelete
 								color: "var(--text-main)"
 							}
 						})] }),
-						mergeTarget && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						mergeTarget && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "rounded-xl border px-3 py-2 text-[11px] leading-snug",
 							style: {
 								backgroundColor: "var(--accent-soft)",
@@ -17400,9 +17541,9 @@ var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDelete
 							},
 							children: formatT(lang, "tagMergeHint", { name: mergeTarget })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "flex gap-2 pt-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: onClose,
 								className: "min-h-[44px] flex-1 rounded-xl border text-xs font-semibold",
@@ -17411,7 +17552,7 @@ var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDelete
 									backgroundColor: "var(--bg-surface)"
 								},
 								children: formatT(lang, "cancel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 								type: "submit",
 								disabled: !canSave,
 								className: "flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl text-xs font-semibold disabled:opacity-45",
@@ -17419,30 +17560,30 @@ var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDelete
 									backgroundColor: "var(--accent)",
 									color: "var(--accent-fg)"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "save") })]
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx(Check, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "save") })]
 							})]
 						})
 					]
 				}),
-				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 					className: "mt-3 border-t pt-3",
 					style: { borderColor: "var(--border-subtle)" },
-					children: !confirmDelete ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					children: !confirmDelete ? /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => setConfirmDelete(true),
 						className: "flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-red-500/35 bg-red-500/10 px-3 text-xs font-semibold text-red-600 dark:text-red-400",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "deleteTagBtn") })]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "deleteTagBtn") })]
+					}) : /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "space-y-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("p", {
 							className: "text-xs font-medium text-red-700 dark:text-red-300",
 							children: formatT(lang, "deleteTagConfirm", {
 								name: tag.name,
 								n: tag.count
 							})
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "flex gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => setConfirmDelete(false),
 								className: "min-h-[38px] flex-1 rounded-lg border text-xs font-semibold",
@@ -17451,7 +17592,7 @@ var TagEditModal = ({ tag, existingTagKeys, lang, onClose, onRenameTag, onDelete
 									backgroundColor: "var(--bg-surface)"
 								},
 								children: formatT(lang, "cancel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => {
 									onDeleteTag(tag.key);
@@ -17475,7 +17616,7 @@ function getWorker() {
 	if (!workerInstance) {
 		workerInstance = new Worker(new URL(
 			/* @vite-ignore */
-			"/assets/bookmarkWorker-C33hqX0y.js",
+			"/assets/bookmarkWorker-Cibyr4n2.js",
 			"" + import.meta.url
 		), { type: "module" });
 		workerInstance.onmessage = (e) => {
@@ -17533,31 +17674,32 @@ var INITIAL_SETTINGS = {
 var LinkLoomShare = registerPlugin("LinkLoomShare");
 var LinkLoomNav = registerPlugin("LinkLoomNav");
 function App() {
-	const [nodes, setNodes] = (0, import_react.useState)([]);
-	const [settings, setSettings] = (0, import_react.useState)(INITIAL_SETTINGS);
-	const [isLoaded, setIsLoaded] = (0, import_react.useState)(false);
-	const [currentFolderId, setCurrentFolderId] = (0, import_react.useState)(ROOT_ID);
-	const [selectedTag, setSelectedTag] = (0, import_react.useState)(null);
-	const [expandedFolders, setExpandedFolders] = (0, import_react.useState)(() => /* @__PURE__ */ new Set());
-	const [isMobileTreeOpen, setIsMobileTreeOpen] = (0, import_react.useState)(false);
-	const [isTabletTreeVisible, setIsTabletTreeVisible] = (0, import_react.useState)(true);
-	const listScrollElRef = (0, import_react.useRef)(null);
-	const folderScrollMapRef = (0, import_react.useRef)(/* @__PURE__ */ new Map());
-	const searchSavedScrollRef = (0, import_react.useRef)(null);
-	const pendingRestoreScrollRef = (0, import_react.useRef)(null);
-	const [searchOpen, setSearchOpen] = (0, import_react.useState)(false);
-	const [searchQuery, setSearchQuery] = (0, import_react.useState)("");
-	const [searchAllVault, setSearchAllVault] = (0, import_react.useState)(true);
-	const deferredSearch = (0, import_react.useDeferredValue)(searchQuery);
-	const [anchorId, setAnchorId] = (0, import_react.useState)(null);
-	const [batchMode, setBatchMode] = (0, import_react.useState)(false);
-	const [selectedIds, setSelectedIds] = (0, import_react.useState)(() => /* @__PURE__ */ new Set());
-	const lastToggledIndexRef = (0, import_react.useRef)(null);
-	const [clipboard, setClipboard] = (0, import_react.useState)(null);
-	const [inspectorNode, setInspectorNode] = (0, import_react.useState)(null);
-	const [browserNode, setBrowserNode] = (0, import_react.useState)(null);
-	const [editingTag, setEditingTag] = (0, import_react.useState)(null);
-	const [addEditState, setAddEditState] = (0, import_react.useState)({
+	const [nodes, setNodes] = import_react.useState([]);
+	const [settings, setSettings] = import_react.useState(INITIAL_SETTINGS);
+	const [isLoaded, setIsLoaded] = import_react.useState(false);
+	const [loadError, setLoadError] = import_react.useState(null);
+	const [currentFolderId, setCurrentFolderId] = import_react.useState(ROOT_ID);
+	const [selectedTag, setSelectedTag] = import_react.useState(null);
+	const [expandedFolders, setExpandedFolders] = import_react.useState(() => /* @__PURE__ */ new Set());
+	const [isMobileTreeOpen, setIsMobileTreeOpen] = import_react.useState(false);
+	const [isTabletTreeVisible, setIsTabletTreeVisible] = import_react.useState(true);
+	const listScrollElRef = import_react.useRef(null);
+	const folderScrollMapRef = import_react.useRef(/* @__PURE__ */ new Map());
+	const searchSavedScrollRef = import_react.useRef(null);
+	const pendingRestoreScrollRef = import_react.useRef(null);
+	const [searchOpen, setSearchOpen] = import_react.useState(false);
+	const [searchQuery, setSearchQuery] = import_react.useState("");
+	const [searchAllVault, setSearchAllVault] = import_react.useState(true);
+	const deferredSearch = import_react.useDeferredValue(searchQuery);
+	const [anchorId, setAnchorId] = import_react.useState(null);
+	const [batchMode, setBatchMode] = import_react.useState(false);
+	const [selectedIds, setSelectedIds] = import_react.useState(() => /* @__PURE__ */ new Set());
+	const lastToggledIndexRef = import_react.useRef(null);
+	const [clipboard, setClipboard] = import_react.useState(null);
+	const [inspectorNode, setInspectorNode] = import_react.useState(null);
+	const [browserNode, setBrowserNode] = import_react.useState(null);
+	const [editingTag, setEditingTag] = import_react.useState(null);
+	const [addEditState, setAddEditState] = import_react.useState({
 		open: false,
 		mode: "add",
 		initialType: "bookmark",
@@ -17567,48 +17709,50 @@ function App() {
 		defaultPosition: "below-selected",
 		targetFolderId: null
 	});
-	const [folderPickerState, setFolderPickerState] = (0, import_react.useState)({
+	const [folderPickerState, setFolderPickerState] = import_react.useState({
 		open: false,
 		action: "move",
 		targetIds: []
 	});
-	const [pendingShare, setPendingShare] = (0, import_react.useState)(null);
-	const [activeShare, setActiveShare] = (0, import_react.useState)(null);
-	const [iebModal, setIebModal] = (0, import_react.useState)({
+	const [pendingShare, setPendingShare] = import_react.useState(null);
+	const [activeShare, setActiveShare] = import_react.useState(null);
+	const [iebModal, setIebModal] = import_react.useState({
 		open: false,
 		tab: "import"
 	});
-	const [settingsOpen, setSettingsOpen] = (0, import_react.useState)(false);
-	const [topMenuOpen, setTopMenuOpen] = (0, import_react.useState)(false);
-	const [batchModalOpen, setBatchModalOpen] = (0, import_react.useState)(false);
-	const [confirmDeleteTarget, setConfirmDeleteTarget] = (0, import_react.useState)(null);
-	const [isBusy, setIsBusy] = (0, import_react.useState)(false);
-	const [progressPercent, setProgressPercent] = (0, import_react.useState)(0);
-	const [progressProcessed, setProgressProcessed] = (0, import_react.useState)(0);
-	const [lastImportReport, setLastImportReport] = (0, import_react.useState)(null);
-	const [conflictReport, setConflictReport] = (0, import_react.useState)(null);
-	const [toastMsg, setToastMsg] = (0, import_react.useState)(null);
-	const [dragState, setDragState] = (0, import_react.useState)(null);
-	const pointerPosRef = (0, import_react.useRef)({
+	const [settingsOpen, setSettingsOpen] = import_react.useState(false);
+	const [topMenuOpen, setTopMenuOpen] = import_react.useState(false);
+	const [batchModalOpen, setBatchModalOpen] = import_react.useState(false);
+	const [confirmDeleteTarget, setConfirmDeleteTarget] = import_react.useState(null);
+	const [isBusy, setIsBusy] = import_react.useState(false);
+	const [progressPercent, setProgressPercent] = import_react.useState(0);
+	const [progressProcessed, setProgressProcessed] = import_react.useState(0);
+	const [lastImportReport, setLastImportReport] = import_react.useState(null);
+	const [conflictReport, setConflictReport] = import_react.useState(null);
+	const [toastMsg, setToastMsg] = import_react.useState(null);
+	const [dragState, setDragState] = import_react.useState(null);
+	const pointerPosRef = import_react.useRef({
 		x: 0,
 		y: 0
 	});
-	const latestDragRef = (0, import_react.useRef)(dragState);
-	latestDragRef.current = dragState;
-	const showToast = (0, import_react.useCallback)((msg) => {
+	const latestDragRef = import_react.useRef(dragState);
+	const dragSessionCleanupRef = import_react.useRef(null);
+	const showToast = import_react.useCallback((msg) => {
 		setToastMsg(msg);
 		window.setTimeout(() => {
 			setToastMsg((cur) => cur === msg ? null : cur);
 		}, 2800);
 	}, []);
-	(0, import_react.useEffect)(() => {
+	import_react.useEffect(() => {
 		let alive = true;
 		(async () => {
 			try {
-				const [savedSettings, loadedNodes] = await Promise.all([loadSettings(), getAllNodes()]);
+				const [nodesResult, settingsResult] = await Promise.allSettled([getAllNodes(), loadSettings()]);
 				if (!alive) return;
-				if (savedSettings) {
-					const clean = sanitizeSettings(savedSettings);
+				if (nodesResult.status === "rejected") throw nodesResult.reason;
+				setNodes(nodesResult.value);
+				if (settingsResult.status === "fulfilled" && settingsResult.value) {
+					const clean = sanitizeSettings(settingsResult.value);
 					setSettings((prev) => ({
 						...prev,
 						...clean,
@@ -17617,9 +17761,11 @@ function App() {
 							...clean.columnWidths || {}
 						}
 					}));
-				}
-				setNodes(loadedNodes);
+				} else if (settingsResult.status === "rejected") showToast(lang === "ru" ? "Не удалось загрузить настройки. Используются значения по умолчанию." : "Could not load settings. Default preferences are being used.");
+				setLoadError(null);
 				requestPersistentStorage();
+			} catch (err) {
+				if (alive) setLoadError(err instanceof Error ? err.message : String(err));
 			} finally {
 				if (alive) setIsLoaded(true);
 			}
@@ -17627,8 +17773,8 @@ function App() {
 		return () => {
 			alive = false;
 		};
-	}, []);
-	(0, import_react.useEffect)(() => {
+	}, [showToast]);
+	import_react.useEffect(() => {
 		const root = document.documentElement;
 		if (settings.theme === "dark") root.classList.add("dark");
 		else root.classList.remove("dark");
@@ -17642,7 +17788,7 @@ function App() {
 		settings.uiScale,
 		settings.language
 	]);
-	(0, import_react.useEffect)(() => {
+	import_react.useEffect(() => {
 		if (typeof window === "undefined") return;
 		const params = new URLSearchParams(window.location.search);
 		if (params.has("url") || params.has("text") || params.has("title")) {
@@ -17697,7 +17843,7 @@ function App() {
 			if (listenerHandle) listenerHandle.remove();
 		};
 	}, []);
-	(0, import_react.useEffect)(() => {
+	import_react.useEffect(() => {
 		if (!isLoaded || !pendingShare) return;
 		setTopMenuOpen(false);
 		setInspectorNode(null);
@@ -17724,7 +17870,7 @@ function App() {
 		setIsTabletTreeVisible(true);
 		setPendingShare(null);
 	}, [isLoaded, pendingShare]);
-	const updateSettings = (0, import_react.useCallback)((patch) => {
+	const updateSettings = import_react.useCallback((patch) => {
 		setSettings((prev) => {
 			const next = {
 				...prev,
@@ -17734,14 +17880,14 @@ function App() {
 			return next;
 		});
 	}, []);
-	const index = (0, import_react.useMemo)(() => buildTreeIndex(nodes), [nodes]);
-	const existingTagKeys = (0, import_react.useMemo)(() => new Set(index.tagSummaries.map((t) => t.key)), [index.tagSummaries]);
-	const breadcrumbs = (0, import_react.useMemo)(() => selectedTag ? [] : getBreadcrumbs(index, currentFolderId), [
+	const index = import_react.useMemo(() => buildTreeIndex(nodes), [nodes]);
+	const existingTagKeys = import_react.useMemo(() => new Set(index.tagSummaries.map((t) => t.key)), [index.tagSummaries]);
+	const breadcrumbs = import_react.useMemo(() => selectedTag ? [] : getBreadcrumbs(index, currentFolderId), [
 		index,
 		currentFolderId,
 		selectedTag
 	]);
-	const displayedItems = (0, import_react.useMemo)(() => {
+	const displayedItems = import_react.useMemo(() => {
 		const q = deferredSearch.trim();
 		if (q) {
 			if (!searchAllVault && selectedTag) return sortNodesList(searchNodes(nodes.filter((n) => n.type !== "separator" && !!n.tags?.some((t) => t.trim().toLowerCase() === selectedTag.key)), index, q, null), settings.sortField === "order" ? "title" : settings.sortField, settings.sortDirection);
@@ -17765,13 +17911,13 @@ function App() {
 		settings.sortField,
 		settings.sortDirection
 	]);
-	const anchorNode = (0, import_react.useMemo)(() => anchorId ? index.nodeMap.get(anchorId) ?? null : null, [anchorId, index]);
+	const anchorNode = import_react.useMemo(() => anchorId ? index.nodeMap.get(anchorId) ?? null : null, [anchorId, index]);
 	const lang = settings.language;
-	const shareDuplicates = (0, import_react.useMemo)(() => {
+	const shareDuplicates = import_react.useMemo(() => {
 		if (!activeShare?.url) return [];
 		return findDuplicateBookmarksByUrl(nodes, activeShare.url);
 	}, [activeShare?.url, nodes]);
-	const shareDuplicateFolderText = (0, import_react.useMemo)(() => {
+	const shareDuplicateFolderText = import_react.useMemo(() => {
 		if (shareDuplicates.length === 0) return "";
 		const rootLabel = formatT(lang, "allBookmarks");
 		const uniquePaths = [];
@@ -17790,7 +17936,7 @@ function App() {
 		index,
 		lang
 	]);
-	const applyNodeChanges = (0, import_react.useCallback)(async (upserts, deleteIds = []) => {
+	const applyNodeChanges = import_react.useCallback(async (upserts, deleteIds = []) => {
 		if (upserts.length === 0 && deleteIds.length === 0) return;
 		const upsertMap = new Map(upserts.map((n) => [n.id, n]));
 		const deleteSet = new Set(deleteIds);
@@ -17809,7 +17955,7 @@ function App() {
 		});
 		await Promise.all([upserts.length > 0 ? putNodesBatch(upserts) : Promise.resolve(), deleteIds.length > 0 ? deleteNodesBatch(deleteIds) : Promise.resolve()]);
 	}, []);
-	const handleSearchQueryChange = (0, import_react.useCallback)((nextQuery) => {
+	const handleSearchQueryChange = import_react.useCallback((nextQuery) => {
 		const wasEmpty = !searchQuery.trim();
 		const willBeEmpty = !nextQuery.trim();
 		if (wasEmpty && !willBeEmpty) {
@@ -17824,7 +17970,7 @@ function App() {
 		}
 		setSearchQuery(nextQuery);
 	}, [currentFolderId, searchQuery]);
-	const handleSelectFolder = (0, import_react.useCallback)((folderId, navDirection = "auto") => {
+	const handleSelectFolder = import_react.useCallback((folderId, navDirection = "auto") => {
 		if (selectedTag) {
 			searchSavedScrollRef.current = null;
 			pendingRestoreScrollRef.current = folderId === currentFolderId ? folderScrollMapRef.current.get(currentFolderId) ?? 0 : 0;
@@ -17870,7 +18016,7 @@ function App() {
 		searchQuery,
 		selectedTag
 	]);
-	const handleSelectTag = (0, import_react.useCallback)((tag) => {
+	const handleSelectTag = import_react.useCallback((tag) => {
 		if (!selectedTag && !searchQuery.trim()) folderScrollMapRef.current.set(currentFolderId, listScrollElRef.current?.scrollTop ?? 0);
 		searchSavedScrollRef.current = null;
 		pendingRestoreScrollRef.current = 0;
@@ -17885,13 +18031,13 @@ function App() {
 		searchQuery,
 		selectedTag
 	]);
-	const handleExitTagView = (0, import_react.useCallback)(() => {
+	const handleExitTagView = import_react.useCallback(() => {
 		if (!selectedTag) return;
 		searchSavedScrollRef.current = null;
 		pendingRestoreScrollRef.current = folderScrollMapRef.current.get(currentFolderId) ?? 0;
 		setSelectedTag(null);
 	}, [currentFolderId, selectedTag]);
-	const handleToggleExpand = (0, import_react.useCallback)((folderId) => {
+	const handleToggleExpand = import_react.useCallback((folderId) => {
 		setExpandedFolders((prev) => {
 			const next = new Set(prev);
 			if (next.has(folderId)) next.delete(folderId);
@@ -17899,7 +18045,7 @@ function App() {
 			return next;
 		});
 	}, []);
-	const handleToggleSort = (0, import_react.useCallback)((field) => {
+	const handleToggleSort = import_react.useCallback((field) => {
 		if (settings.sortField === field) {
 			if (settings.sortDirection === "asc") updateSettings({ sortDirection: "desc" });
 			else updateSettings({
@@ -17915,13 +18061,13 @@ function App() {
 		settings.sortDirection,
 		updateSettings
 	]);
-	const handleColumnWidthChange = (0, import_react.useCallback)((col, newWidth) => {
+	const handleColumnWidthChange = import_react.useCallback((col, newWidth) => {
 		updateSettings({ columnWidths: {
 			...settings.columnWidths,
 			[col]: Math.round(newWidth)
 		} });
 	}, [settings.columnWidths, updateSettings]);
-	const handleToggleBatchSelect = (0, import_react.useCallback)((id, shiftKey) => {
+	const handleToggleBatchSelect = import_react.useCallback((id, shiftKey) => {
 		const idx = displayedItems.findIndex((x) => x.id === id);
 		setSelectedIds((prev) => {
 			const next = new Set(prev);
@@ -17935,7 +18081,7 @@ function App() {
 		});
 		if (idx !== -1) lastToggledIndexRef.current = idx;
 	}, [displayedItems]);
-	const handleAddEditSubmit = (0, import_react.useCallback)(async (payload) => {
+	const handleAddEditSubmit = import_react.useCallback(async (payload) => {
 		const nowSec = Math.floor(Date.now() / 1e3);
 		if (addEditState.mode === "edit" && addEditState.editingNode) {
 			const updated = {
@@ -17994,11 +18140,20 @@ function App() {
 		lang,
 		showToast
 	]);
-	const moveNodesIntoFolder = (0, import_react.useCallback)(async (sourceIds, targetFolderId, siblingId, edge = "after") => {
-		const validIds = sourceIds.filter((srcId) => {
+	const moveNodesIntoFolder = import_react.useCallback(async (sourceIds, targetFolderId, siblingId, edge = "after") => {
+		const requestedIds = Array.from(new Set(sourceIds));
+		const requestedSet = new Set(requestedIds);
+		const validIds = requestedIds.filter((srcId) => {
 			const src = index.nodeMap.get(srcId);
 			if (!src) return false;
 			if (src.type === "folder" && isDescendantOrSelf(index, targetFolderId, srcId)) return false;
+			let parentId = src.parentId;
+			const visitedParents = /* @__PURE__ */ new Set();
+			while (parentId && parentId !== "__root__" && !visitedParents.has(parentId)) {
+				if (requestedSet.has(parentId)) return false;
+				visitedParents.add(parentId);
+				parentId = index.nodeMap.get(parentId)?.parentId ?? null;
+			}
 			return true;
 		});
 		if (validIds.length === 0) return;
@@ -18020,7 +18175,7 @@ function App() {
 		settings.sortField,
 		updateSettings
 	]);
-	const handlePaste = (0, import_react.useCallback)(async (targetFolderId, belowAnchorId) => {
+	const handlePaste = import_react.useCallback(async (targetFolderId, belowAnchorId) => {
 		if (!clipboard || clipboard.ids.length === 0) return;
 		if (clipboard.mode === "cut") {
 			await moveNodesIntoFolder(clipboard.ids, targetFolderId, belowAnchorId ?? void 0);
@@ -18041,7 +18196,7 @@ function App() {
 		moveNodesIntoFolder,
 		showToast
 	]);
-	const handleDeleteIds = (0, import_react.useCallback)(async (rootIds) => {
+	const handleDeleteIds = import_react.useCallback(async (rootIds) => {
 		const allIds = collectSubtreeIds(index, rootIds);
 		if (allIds.length === 0) return;
 		if (allIds.includes(currentFolderId)) setCurrentFolderId(ROOT_ID);
@@ -18055,7 +18210,7 @@ function App() {
 		currentFolderId,
 		index
 	]);
-	const handleBatchTagsUpdate = (0, import_react.useCallback)(async (addTags, removeTags) => {
+	const handleBatchTagsUpdate = import_react.useCallback(async (addTags, removeTags) => {
 		const removeSet = new Set(removeTags.map((t) => t.toLowerCase()));
 		const upserts = [];
 		const nowSec = Math.floor(Date.now() / 1e3);
@@ -18076,7 +18231,7 @@ function App() {
 		index,
 		selectedIds
 	]);
-	const handleRenameTag = (0, import_react.useCallback)(async (oldKey, nextNames) => {
+	const handleRenameTag = import_react.useCallback(async (oldKey, nextNames) => {
 		if (nextNames.length === 0) return;
 		const nowSec = Math.floor(Date.now() / 1e3);
 		const upserts = [];
@@ -18124,7 +18279,7 @@ function App() {
 		selectedTag,
 		showToast
 	]);
-	const handleDeleteTag = (0, import_react.useCallback)(async (tagKey) => {
+	const handleDeleteTag = import_react.useCallback(async (tagKey) => {
 		const nowSec = Math.floor(Date.now() / 1e3);
 		const upserts = [];
 		for (const n of nodes) {
@@ -18151,15 +18306,29 @@ function App() {
 		selectedTag,
 		showToast
 	]);
-	const handlePointerDragStart = (0, import_react.useCallback)((node, clientX, clientY) => {
+	const indexNodeMapRef = import_react.useRef(index.nodeMap);
+	indexNodeMapRef.current = index.nodeMap;
+	const moveNodesIntoFolderRef = import_react.useRef(moveNodesIntoFolder);
+	moveNodesIntoFolderRef.current = moveNodesIntoFolder;
+	import_react.useEffect(() => {
+		return () => {
+			dragSessionCleanupRef.current?.();
+			dragSessionCleanupRef.current = null;
+		};
+	}, []);
+	const handlePointerDragStart = import_react.useCallback((node, clientX, clientY) => {
+		dragSessionCleanupRef.current?.();
+		dragSessionCleanupRef.current = null;
 		const draggedIds = selectedIds.has(node.id) && selectedIds.size > 1 ? Array.from(selectedIds) : [node.id];
+		const draggedSet = new Set(draggedIds);
 		const label = draggedIds.length > 1 ? `${draggedIds.length} ${formatT(lang, "itemsCount")}` : node.title || node.url || formatT(lang, "separatorLine");
 		pointerPosRef.current = {
 			x: clientX,
 			y: clientY
 		};
-		setDragState({
+		const initialState = {
 			active: true,
+			originId: node.id,
 			draggedIds,
 			draggedType: node.type,
 			draggedIconHash: node.iconHash,
@@ -18170,44 +18339,110 @@ function App() {
 			hoverFolderId: null,
 			hoverRowId: null,
 			hoverEdge: null
-		});
-	}, [lang, selectedIds]);
-	(0, import_react.useEffect)(() => {
-		if (!dragState?.active) return;
+		};
+		latestDragRef.current = initialState;
+		setDragState(initialState);
 		const evaluateHit = (x, y) => {
-			const draggedIds = latestDragRef.current?.draggedIds || [];
-			const els = document.elementsFromPoint(x, y);
+			const curDrag = latestDragRef.current;
+			if (!curDrag) return;
 			let hoverFolderId = null;
 			let hoverRowId = null;
 			let hoverEdge = null;
+			const els = document.elementsFromPoint(x, y);
 			for (const el of els) {
-				const rid = el.getAttribute("data-drop-row-id");
-				if (rid && !draggedIds.includes(rid)) {
-					const rect = el.getBoundingClientRect();
-					const relY = rect.height > 0 ? (y - rect.top) / rect.height : .5;
-					if (el.getAttribute("data-node-type") === "folder" && relY >= .22 && relY <= .78) hoverFolderId = rid;
-					else {
-						hoverRowId = rid;
-						hoverEdge = relY < .5 ? "before" : "after";
-					}
-					break;
-				}
+				if (el.closest("[data-list-scroll=\"true\"]")) continue;
 				const fid = el.getAttribute("data-drop-folder-id");
-				if (fid && !draggedIds.includes(fid)) {
+				if (fid && !draggedSet.has(fid)) {
 					hoverFolderId = fid;
 					break;
 				}
 			}
-			setDragState((prev) => prev ? {
-				...prev,
+			if (!hoverFolderId) {
+				const listEl = listScrollElRef.current;
+				if (listEl) {
+					const listRect = listEl.getBoundingClientRect();
+					if (x >= listRect.left && x <= listRect.right && y >= listRect.top - 40 && y <= listRect.bottom + 40) {
+						const stickyHeader = listEl.querySelector("[data-sticky-header=\"true\"]");
+						const headerH = stickyHeader ? stickyHeader.getBoundingClientRect().height : 0;
+						const effectiveListTop = listRect.top + headerH;
+						const rowsContainer = listEl.querySelector("[data-rows-container=\"true\"]");
+						if (rowsContainer) {
+							const rowsRect = rowsContainer.getBoundingClientRect();
+							const rowEls = rowsContainer.querySelectorAll("[data-drop-row-id]");
+							const candidates = [];
+							rowEls.forEach((rowEl) => {
+								const rid = rowEl.getAttribute("data-drop-row-id");
+								if (!rid) return;
+								const slotTop = rowsRect.top + rowEl.offsetTop - 2;
+								const slotBottom = slotTop + (rowEl.offsetHeight + 4);
+								if (slotBottom < listRect.top - 120 || slotTop > listRect.bottom + 120) return;
+								candidates.push({
+									id: rid,
+									type: rowEl.getAttribute("data-node-type") || "bookmark",
+									slotTop,
+									slotBottom,
+									isDragged: draggedSet.has(rid)
+								});
+							});
+							candidates.sort((a, b) => a.slotTop - b.slotTop);
+							const nonDragged = candidates.filter((c) => !c.isDragged);
+							if (nonDragged.length > 0) {
+								if (y < effectiveListTop) {
+									hoverRowId = (nonDragged.find((c) => c.slotBottom > effectiveListTop + 4) ?? nonDragged[0]).id;
+									hoverEdge = "before";
+								} else if (y >= listRect.bottom) {
+									hoverRowId = ([...nonDragged].reverse().find((c) => c.slotTop < listRect.bottom - 4) ?? nonDragged[nonDragged.length - 1]).id;
+									hoverEdge = "after";
+								} else {
+									const direct = candidates.find((c) => y >= c.slotTop && y < c.slotBottom);
+									if (direct) {
+										const relY = (y - direct.slotTop) / Math.max(1, direct.slotBottom - direct.slotTop);
+										if (direct.isDragged) {
+											if (relY < .15) {
+												const prev = [...nonDragged].reverse().find((c) => c.slotTop < direct.slotTop);
+												if (prev) {
+													hoverRowId = prev.id;
+													hoverEdge = "after";
+												}
+											} else if (relY > .85) {
+												const next = nonDragged.find((c) => c.slotTop > direct.slotTop);
+												if (next) {
+													hoverRowId = next.id;
+													hoverEdge = "before";
+												}
+											}
+										} else if (direct.type === "folder" && relY >= .22 && relY <= .78) hoverFolderId = direct.id;
+										else {
+											hoverRowId = direct.id;
+											hoverEdge = relY < .5 ? "before" : "after";
+										}
+									} else if (y < nonDragged[0].slotTop) {
+										hoverRowId = nonDragged[0].id;
+										hoverEdge = "before";
+									} else {
+										hoverRowId = nonDragged[nonDragged.length - 1].id;
+										hoverEdge = "after";
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+			if (curDrag.x === x && curDrag.y === y && curDrag.hoverFolderId === hoverFolderId && curDrag.hoverRowId === hoverRowId && curDrag.hoverEdge === hoverEdge) return;
+			const nextState = {
+				...curDrag,
 				x,
 				y,
 				hoverFolderId,
 				hoverRowId,
 				hoverEdge
-			} : null);
+			};
+			latestDragRef.current = nextState;
+			setDragState(nextState);
 		};
 		const onMove = (e) => {
+			if (!e.isPrimary) return;
 			pointerPosRef.current = {
 				x: e.clientX,
 				y: e.clientY
@@ -18227,71 +18462,94 @@ function App() {
 		const onContextMenuBlock = (e) => {
 			e.preventDefault();
 		};
-		let dropped = false;
-		const onUp = () => {
-			if (dropped) return;
-			dropped = true;
+		let finished = false;
+		const cleanupSession = () => {
+			window.cancelAnimationFrame(rafId);
+			window.removeEventListener("pointermove", onMove);
+			window.removeEventListener("touchmove", onTouchMove);
+			window.removeEventListener("pointerup", onCommit);
+			window.removeEventListener("touchend", onCommit);
+			window.removeEventListener("pointercancel", onAbort);
+			window.removeEventListener("touchcancel", onAbort);
+			window.removeEventListener("contextmenu", onContextMenuBlock);
+			if (dragSessionCleanupRef.current === cleanupSession) dragSessionCleanupRef.current = null;
+		};
+		const finishDrag = (commit) => {
+			if (finished) return;
+			finished = true;
 			const cur = latestDragRef.current;
+			latestDragRef.current = null;
+			cleanupSession();
 			setDragState(null);
-			if (!cur) return;
-			if (cur.hoverFolderId) moveNodesIntoFolder(cur.draggedIds, cur.hoverFolderId);
+			if (!commit || !cur) return;
+			if (cur.hoverFolderId) moveNodesIntoFolderRef.current(cur.draggedIds, cur.hoverFolderId);
 			else if (cur.hoverRowId && cur.hoverEdge) {
-				const targetRow = index.nodeMap.get(cur.hoverRowId);
+				const targetRow = indexNodeMapRef.current.get(cur.hoverRowId);
 				if (targetRow) {
 					const pid = targetRow.parentId ?? "__root__";
-					moveNodesIntoFolder(cur.draggedIds, pid, targetRow.id, cur.hoverEdge);
+					moveNodesIntoFolderRef.current(cur.draggedIds, pid, targetRow.id, cur.hoverEdge);
 				}
 			}
 		};
+		const onCommit = (e) => {
+			if (typeof PointerEvent !== "undefined" && e instanceof PointerEvent && !e.isPrimary) return;
+			finishDrag(true);
+		};
+		const onAbort = (e) => {
+			if (typeof PointerEvent !== "undefined" && e instanceof PointerEvent && !e.isPrimary) return;
+			finishDrag(false);
+		};
 		let rafId = 0;
-		const autoScrollStep = () => {
+		let lastFrameTime = performance.now();
+		const autoScrollStep = (now) => {
+			if (finished) return;
+			const dt = Math.min(34, Math.max(4, now - lastFrameTime));
+			lastFrameTime = now;
+			const dtFactor = dt / 16.667;
 			const { x, y } = pointerPosRef.current;
 			const scrollContainers = document.querySelectorAll("[data-list-scroll=\"true\"], [data-tree-scroll=\"true\"]");
 			let didScroll = false;
 			scrollContainers.forEach((sc) => {
 				const rect = sc.getBoundingClientRect();
-				if (x < rect.left || x > rect.right || y < rect.top - 24 || y > rect.bottom + 24) return;
-				const edgeZone = 58;
-				if (y - rect.top < edgeZone) {
-					const strength = Math.max(.2, 1 - Math.max(0, y - rect.top) / edgeZone);
-					sc.scrollTop -= Math.round(strength * 14);
-					didScroll = true;
-				} else if (rect.bottom - y < edgeZone) {
-					const strength = Math.max(.2, 1 - Math.max(0, rect.bottom - y) / edgeZone);
-					sc.scrollTop += Math.round(strength * 14);
-					didScroll = true;
+				if (x < rect.left || x > rect.right || y < rect.top - 40 || y > rect.bottom + 40) return;
+				const stickyHeader = sc.querySelector("[data-sticky-header=\"true\"]");
+				const headerH = stickyHeader ? stickyHeader.getBoundingClientRect().height : 0;
+				const effectiveTop = rect.top + headerH;
+				const span = Math.max(48, rect.bottom - effectiveTop);
+				const edgeZone = Math.min(60, Math.max(24, span * .28));
+				const prevTop = sc.scrollTop;
+				if (y < effectiveTop + edgeZone) {
+					const dist = Math.max(0, y - effectiveTop);
+					const strength = Math.min(1, Math.max(0, 1 - dist / edgeZone));
+					const delta = Math.max(2, Math.round(Math.pow(strength, 1.35) * 18 * dtFactor));
+					sc.scrollTop = Math.max(0, prevTop - delta);
+				} else if (y > rect.bottom - edgeZone) {
+					const dist = Math.max(0, rect.bottom - y);
+					const strength = Math.min(1, Math.max(0, 1 - dist / edgeZone));
+					const delta = Math.max(2, Math.round(Math.pow(strength, 1.35) * 18 * dtFactor));
+					const maxScroll = Math.max(0, sc.scrollHeight - sc.clientHeight);
+					sc.scrollTop = Math.min(maxScroll, prevTop + delta);
 				}
+				if (sc.scrollTop !== prevTop) didScroll = true;
 			});
 			if (didScroll) evaluateHit(x, y);
 			rafId = window.requestAnimationFrame(autoScrollStep);
 		};
+		dragSessionCleanupRef.current = cleanupSession;
 		rafId = window.requestAnimationFrame(autoScrollStep);
 		window.addEventListener("pointermove", onMove);
 		window.addEventListener("touchmove", onTouchMove, { passive: false });
-		window.addEventListener("pointerup", onUp);
-		window.addEventListener("touchend", onUp);
-		window.addEventListener("pointercancel", onUp);
-		window.addEventListener("touchcancel", onUp);
+		window.addEventListener("pointerup", onCommit);
+		window.addEventListener("touchend", onCommit);
+		window.addEventListener("pointercancel", onAbort);
+		window.addEventListener("touchcancel", onAbort);
 		window.addEventListener("contextmenu", onContextMenuBlock);
-		return () => {
-			window.cancelAnimationFrame(rafId);
-			window.removeEventListener("pointermove", onMove);
-			window.removeEventListener("touchmove", onTouchMove);
-			window.removeEventListener("pointerup", onUp);
-			window.removeEventListener("touchend", onUp);
-			window.removeEventListener("pointercancel", onUp);
-			window.removeEventListener("touchcancel", onUp);
-			window.removeEventListener("contextmenu", onContextMenuBlock);
-		};
-	}, [
-		dragState?.active,
-		index.nodeMap,
-		moveNodesIntoFolder
-	]);
-	const tabletAsideRef = (0, import_react.useRef)(null);
-	const treeResizeRef = (0, import_react.useRef)(null);
-	const handleImportFile = (0, import_react.useCallback)(async (file, mode) => {
+	}, [lang, selectedIds]);
+	const tabletAsideRef = import_react.useRef(null);
+	const treeResizeRef = import_react.useRef(null);
+	const handleImportFile = import_react.useCallback(async (file, mode) => {
 		setIsBusy(true);
+		setLastImportReport(null);
 		setProgressPercent(2);
 		setProgressProcessed(0);
 		try {
@@ -18303,10 +18561,22 @@ function App() {
 				setProgressPercent(percent);
 				setProgressProcessed(processed);
 			});
-			setLastImportReport(res.report);
+			if (res.nodes.length === 0 || res.report.warnings.some((warning) => warning.code === "EMPTY_FILE")) throw new Error(lang === "ru" ? "Файл не содержит закладок или папок. Текущая библиотека не изменена." : "The file contains no bookmarks or folders. Your current library was not changed.");
 			let finalNodes = res.nodes;
 			if (mode === "append") {
-				const wrapperId = createNodeId();
+				const existingIds = new Set(index.nodeMap.keys());
+				const allocateUniqueId = () => {
+					let candidate = createNodeId();
+					while (existingIds.has(candidate)) candidate = createNodeId();
+					existingIds.add(candidate);
+					return candidate;
+				};
+				const wrapperId = allocateUniqueId();
+				const idMap = /* @__PURE__ */ new Map();
+				for (const node of res.nodes) {
+					if (idMap.has(node.id)) throw new Error(`Import contains a duplicate item ID: ${node.id}`);
+					idMap.set(node.id, allocateUniqueId());
+				}
 				const nowSec = Math.floor(Date.now() / 1e3);
 				finalNodes = [{
 					id: wrapperId,
@@ -18316,15 +18586,18 @@ function App() {
 					title: file.name.replace(/\.(html|htm|json)$/i, "") || "Import",
 					addDate: nowSec,
 					lastModified: nowSec
-				}, ...res.nodes.map((n) => ({
-					...n,
-					parentId: !n.parentId || n.parentId === "__root__" ? wrapperId : n.parentId
-				}))];
-				await putIconsBatch(res.icons);
-				await putNodesBatch(finalNodes, (p) => setProgressPercent(92 + Math.round(p * .08)));
+				}, ...res.nodes.map((node) => {
+					const parentId = !node.parentId || node.parentId === "__root__" ? wrapperId : idMap.get(node.parentId);
+					if (!parentId) throw new Error(`Import contains an unresolved parent ID for item: ${node.id}`);
+					return {
+						...node,
+						id: idMap.get(node.id),
+						parentId
+					};
+				})];
+				await appendBookmarkData(finalNodes, res.icons, (p) => setProgressPercent(92 + Math.round(p * .08)));
 				setNodes((prev) => [...prev, ...finalNodes]);
 				setCurrentFolderId(wrapperId);
-				requestPersistentStorage();
 			} else {
 				clearIconMemoryCache();
 				await replaceAllBookmarkData(finalNodes, res.icons, (p) => setProgressPercent(92 + Math.round(p * .08)));
@@ -18339,6 +18612,7 @@ function App() {
 				setSelectedIds(/* @__PURE__ */ new Set());
 				if (res.restoredSettings) updateSettings(sanitizeSettings(res.restoredSettings));
 			}
+			setLastImportReport(res.report);
 			setConflictReport(null);
 		} catch (err) {
 			showToast(err instanceof Error ? err.message : "Import error");
@@ -18348,10 +18622,12 @@ function App() {
 		}
 	}, [
 		index.childrenMap,
+		index.nodeMap,
+		lang,
 		showToast,
 		updateSettings
 	]);
-	const handleAnalyzeExport = (0, import_react.useCallback)(async (target) => {
+	const handleAnalyzeExport = import_react.useCallback(async (target) => {
 		setIsBusy(true);
 		setProgressPercent(25);
 		try {
@@ -18368,7 +18644,7 @@ function App() {
 			setProgressPercent(0);
 		}
 	}, [nodes, showToast]);
-	const handleRunExport = (0, import_react.useCallback)(async (target, options) => {
+	const handleRunExport = import_react.useCallback(async (target, options) => {
 		setIsBusy(true);
 		setProgressPercent(10);
 		try {
@@ -18387,8 +18663,11 @@ function App() {
 			});
 			const dateStamp = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
 			const saveRes = await triggerFileDownload(res.html, `bookmarks_${target}_${dateStamp}.html`, "text/html;charset=utf-8");
-			if (saveRes.status === "saved") showToast(lang === "ru" ? `Сохранено: ${saveRes.fileName || "HTML"}` : `Saved: ${saveRes.fileName || "HTML"}`);
-			else showToast(lang === "ru" ? "Сохранение отменено" : "Save canceled");
+			if (saveRes.status === "saved") {
+				const savedMessage = lang === "ru" ? `Сохранено: ${saveRes.fileName || "HTML"}` : `Saved: ${saveRes.fileName || "HTML"}`;
+				const skippedMessage = res.skippedElements > 0 ? lang === "ru" ? ` Пропущено элементов из-за ограничения глубины: ${res.skippedElements}.` : ` Items skipped because of the depth limit: ${res.skippedElements}.` : "";
+				showToast(savedMessage + skippedMessage);
+			} else showToast(lang === "ru" ? "Сохранение отменено" : "Save canceled");
 		} catch (err) {
 			showToast(err instanceof Error ? err.message : "Export error");
 		} finally {
@@ -18400,7 +18679,7 @@ function App() {
 		nodes,
 		showToast
 	]);
-	const handleExportBackup = (0, import_react.useCallback)(async () => {
+	const handleExportBackup = import_react.useCallback(async () => {
 		setIsBusy(true);
 		setProgressPercent(20);
 		try {
@@ -18427,7 +18706,7 @@ function App() {
 		settings,
 		showToast
 	]);
-	const handleClearDatabase = (0, import_react.useCallback)(async () => {
+	const handleClearDatabase = import_react.useCallback(async () => {
 		clearIconMemoryCache();
 		await clearAllBookmarkData();
 		folderScrollMapRef.current.clear();
@@ -18444,7 +18723,7 @@ function App() {
 	}, []);
 	const currentFolderParentId = currentFolderId !== "__root__" ? index.nodeMap.get(currentFolderId)?.parentId ?? "__root__" : null;
 	const canHandleSystemBack = !!confirmDeleteTarget || !!editingTag || batchModalOpen || settingsOpen || iebModal.open || folderPickerState.open || addEditState.open || !!browserNode || !!inspectorNode || topMenuOpen || isMobileTreeOpen || batchMode || searchOpen || searchQuery.trim() !== "" || !!selectedTag || currentFolderId !== "__root__";
-	const handleSystemBack = (0, import_react.useCallback)(() => {
+	const handleSystemBack = import_react.useCallback(() => {
 		if (confirmDeleteTarget) {
 			setConfirmDeleteTarget(null);
 			return;
@@ -18539,9 +18818,9 @@ function App() {
 		settingsOpen,
 		topMenuOpen
 	]);
-	const systemBackHandlerRef = (0, import_react.useRef)(handleSystemBack);
+	const systemBackHandlerRef = import_react.useRef(handleSystemBack);
 	systemBackHandlerRef.current = handleSystemBack;
-	(0, import_react.useEffect)(() => {
+	import_react.useEffect(() => {
 		if (!Capacitor.isNativePlatform()) return;
 		let alive = true;
 		let listener;
@@ -18556,11 +18835,57 @@ function App() {
 			if (listener) listener.remove();
 		};
 	}, []);
-	(0, import_react.useEffect)(() => {
+	import_react.useEffect(() => {
 		if (!Capacitor.isNativePlatform()) return;
 		LinkLoomNav.setBackEnabled({ enabled: canHandleSystemBack }).catch(() => void 0);
 	}, [canHandleSystemBack]);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+	if (loadError) return /* @__PURE__ */ import_jsx_runtime.jsx("div", {
+		className: "flex min-h-[100dvh] items-center justify-center p-4",
+		style: {
+			backgroundColor: "var(--bg-canvas)",
+			color: "var(--text-main)"
+		},
+		children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
+			className: "w-full max-w-lg space-y-4 rounded-2xl border p-5 text-center shadow-sm",
+			style: {
+				backgroundColor: "var(--bg-elevated)",
+				borderColor: "var(--border-strong)"
+			},
+			children: [
+				/* @__PURE__ */ import_jsx_runtime.jsx("div", {
+					className: "text-lg font-bold",
+					children: lang === "ru" ? "Не удалось загрузить библиотеку" : "Could not load your library"
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("p", {
+					className: "text-sm leading-relaxed",
+					style: { color: "var(--text-muted)" },
+					children: lang === "ru" ? "Приложение не смогло прочитать локальную базу данных. База не очищалась: ваши данные могут по-прежнему находиться на устройстве. Не выполняйте импорт с заменой и не очищайте хранилище." : "The app could not read its local database. The database was not cleared, and your data may still be on this device. Do not replace or clear the stored data."
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsxs("details", {
+					className: "rounded-xl p-3 text-left text-xs",
+					style: { backgroundColor: "var(--bg-surface)" },
+					children: [/* @__PURE__ */ import_jsx_runtime.jsx("summary", {
+						className: "cursor-pointer font-semibold",
+						children: lang === "ru" ? "Подробности ошибки" : "Error details"
+					}), /* @__PURE__ */ import_jsx_runtime.jsx("pre", {
+						className: "mt-2 whitespace-pre-wrap break-words",
+						children: loadError
+					})]
+				}),
+				/* @__PURE__ */ import_jsx_runtime.jsx("button", {
+					type: "button",
+					onClick: () => window.location.reload(),
+					className: "min-h-11 rounded-xl px-5 text-sm font-semibold",
+					style: {
+						backgroundColor: "var(--accent)",
+						color: "var(--accent-fg)"
+					},
+					children: lang === "ru" ? "Повторить попытку" : "Try again"
+				})
+			]
+		})
+	});
+	return /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 		className: "flex h-full w-full flex-col overflow-hidden",
 		style: {
 			backgroundColor: "var(--bg-canvas)",
@@ -18569,7 +18894,7 @@ function App() {
 			paddingRight: "var(--safe-right)"
 		},
 		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				"aria-hidden": "true",
 				className: "shrink-0",
 				style: {
@@ -18577,29 +18902,29 @@ function App() {
 					backgroundColor: "var(--bg-surface)"
 				}
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(OfflineIndicator, { lang }),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
+			/* @__PURE__ */ import_jsx_runtime.jsx(OfflineIndicator, { lang }),
+			/* @__PURE__ */ import_jsx_runtime.jsxs("header", {
 				className: "flex h-[54px] shrink-0 items-center justify-between gap-2 border-b px-2.5 sm:px-3",
 				style: {
 					backgroundColor: "var(--bg-surface)",
 					borderColor: "var(--border-subtle)"
 				},
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex min-w-0 items-center gap-1.5",
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => setIsMobileTreeOpen(true),
 								className: "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl md:hidden",
 								style: { color: "var(--text-main)" },
 								"aria-label": formatT(lang, "folders"),
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTree, {
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderTree, {
 									className: "h-5 w-5",
 									style: { color: "var(--accent)" }
 								})
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => setIsTabletTreeVisible((v) => !v),
 								className: "hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl md:flex",
@@ -18608,16 +18933,16 @@ function App() {
 									color: "var(--accent)"
 								},
 								"aria-label": formatT(lang, "folders"),
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTree, { className: "h-5 w-5" })
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderTree, { className: "h-5 w-5" })
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "min-w-0",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex items-center gap-2",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx("h1", {
 										className: "truncate text-sm font-bold tracking-tight sm:text-base",
 										children: formatT(lang, "appTitle")
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "font-mono-tabular rounded-lg px-1.5 py-0.5 text-[11px] font-semibold",
 										style: {
 											backgroundColor: "var(--accent-soft)",
@@ -18629,38 +18954,38 @@ function App() {
 							})
 						]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "hidden h-10 max-w-md flex-1 items-center gap-2 rounded-xl border px-3 md:flex",
 						style: {
 							backgroundColor: "var(--bg-elevated)",
 							borderColor: "var(--border-subtle)"
 						},
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
+							/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
 								className: "h-4 w-4 shrink-0",
 								style: { color: "var(--text-muted)" }
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+							/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 								type: "text",
 								value: searchQuery,
 								onChange: (e) => handleSearchQueryChange(e.target.value),
 								placeholder: formatT(lang, "searchPlaceholder"),
 								className: "w-full bg-transparent text-xs outline-none"
 							}),
-							searchQuery && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							searchQuery && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => handleSearchQueryChange(""),
 								className: "flex h-8 w-8 items-center justify-center rounded-lg",
 								style: { color: "var(--text-muted)" },
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" })
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-3.5 w-3.5" })
 							})
 						]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "flex shrink-0 items-center gap-1",
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(PWAInstallButton, { lang }),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							/* @__PURE__ */ import_jsx_runtime.jsx(PWAInstallButton, { lang }),
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => setSearchOpen((v) => !v),
 								className: "flex h-11 w-11 items-center justify-center rounded-xl md:hidden",
@@ -18669,25 +18994,25 @@ function App() {
 									color: searchOpen || searchQuery ? "var(--accent)" : "var(--text-main)"
 								},
 								"aria-label": "Search",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "h-5 w-5" })
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(Search, { className: "h-5 w-5" })
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => updateSettings({ theme: settings.theme === "dark" ? "light" : "dark" }),
 								className: "flex h-10 w-10 items-center justify-center rounded-xl",
 								style: { color: "var(--text-main)" },
 								"aria-label": formatT(lang, "themeLabel"),
-								children: settings.theme === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, {
+								children: settings.theme === "dark" ? /* @__PURE__ */ import_jsx_runtime.jsx(Sun, {
 									className: "h-4 w-4",
 									style: { color: "var(--accent)" }
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Moon, {
+								}) : /* @__PURE__ */ import_jsx_runtime.jsx(Moon, {
 									className: "h-4 w-4",
 									style: { color: "var(--accent)" }
 								})
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "relative",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 									type: "button",
 									onClick: () => setTopMenuOpen((v) => !v),
 									className: "flex h-10 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold",
@@ -18697,14 +19022,14 @@ function App() {
 										color: batchMode ? "var(--accent)" : "var(--text-main)"
 									},
 									"aria-label": formatT(lang, "menu"),
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Menu, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(Menu, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 										className: "hidden sm:inline",
 										children: formatT(lang, "menu")
 									})]
-								}), topMenuOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								}), topMenuOpen && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "fixed inset-0 z-40",
 									onClick: () => setTopMenuOpen(false)
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "absolute right-0 z-50 mt-2 w-60 space-y-1 rounded-2xl border p-2 shadow-xl",
 									style: {
 										backgroundColor: "var(--bg-elevated)",
@@ -18712,7 +19037,7 @@ function App() {
 										color: "var(--text-main)"
 									},
 									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => {
 												setBatchMode((v) => {
@@ -18726,12 +19051,12 @@ function App() {
 												backgroundColor: batchMode ? "var(--accent-soft)" : "transparent",
 												color: batchMode ? "var(--accent)" : "var(--text-main)"
 											},
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 												className: "flex items-center gap-2",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SquareCheckBig, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: batchMode ? formatT(lang, "exitBatchSelect") : formatT(lang, "batchSelect") })]
-											}), batchMode && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "✓" })]
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(SquareCheckBig, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: batchMode ? formatT(lang, "exitBatchSelect") : formatT(lang, "batchSelect") })]
+											}), batchMode && /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: "✓" })]
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => {
 												setTopMenuOpen(false);
@@ -18741,41 +19066,41 @@ function App() {
 												});
 											},
 											className: "flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-medium hover:opacity-90",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRightLeft, {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(ArrowRightLeft, {
 												className: "h-4 w-4",
 												style: { color: "var(--accent)" }
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "importExport") })]
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "importExport") })]
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => {
 												updateSettings({ language: lang === "ru" ? "en" : "ru" });
 												setTopMenuOpen(false);
 											},
 											className: "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 text-left text-xs font-medium",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 												className: "flex items-center gap-2",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Languages, {
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Languages, {
 													className: "h-4 w-4",
 													style: { color: "var(--accent)" }
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "languageLabel") })]
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "languageLabel") })]
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 												className: "font-mono-tabular uppercase",
 												style: { color: "var(--accent)" },
 												children: lang
 											})]
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => {
 												setTopMenuOpen(false);
 												setSettingsOpen(true);
 											},
 											className: "flex min-h-[44px] w-full items-center gap-2 rounded-xl px-3 text-left text-xs font-medium",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Settings, {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Settings, {
 												className: "h-4 w-4",
 												style: { color: "var(--accent)" }
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "settings") })]
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "settings") })]
 										})
 									]
 								})] })]
@@ -18784,24 +19109,24 @@ function App() {
 					})
 				]
 			}),
-			searchOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			searchOpen && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex items-center gap-2 border-b px-3 py-2 md:hidden",
 				style: {
 					backgroundColor: "var(--bg-surface)",
 					borderColor: "var(--border-subtle)"
 				},
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					className: "flex min-h-[42px] flex-1 items-center gap-2 rounded-xl border px-3",
 					style: {
 						backgroundColor: "var(--bg-elevated)",
 						borderColor: "var(--border-strong)"
 					},
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
+						/* @__PURE__ */ import_jsx_runtime.jsx(Search, {
 							className: "h-4 w-4 shrink-0",
 							style: { color: "var(--text-muted)" }
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("input", {
 							type: "text",
 							autoFocus: true,
 							value: searchQuery,
@@ -18809,15 +19134,15 @@ function App() {
 							placeholder: formatT(lang, "searchPlaceholder"),
 							className: "w-full bg-transparent text-xs outline-none"
 						}),
-						searchQuery && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						searchQuery && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 							type: "button",
 							onClick: () => handleSearchQueryChange(""),
 							className: "flex h-8 w-8 items-center justify-center rounded-lg",
 							style: { color: "var(--text-muted)" },
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-3.5 w-3.5" })
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-3.5 w-3.5" })
 						})
 					]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+				}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 					type: "button",
 					onClick: () => setSearchAllVault((v) => !v),
 					className: "min-h-[42px] shrink-0 rounded-xl border px-2.5 text-[11px] font-semibold",
@@ -18829,10 +19154,10 @@ function App() {
 					children: searchAllVault ? lang === "ru" ? "Везде" : "All" : selectedTag ? lang === "ru" ? "Метка" : "Tag" : lang === "ru" ? "Папка" : "Folder"
 				})]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "flex min-h-0 flex-1 overflow-hidden",
 				children: [
-					isTabletTreeVisible && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
+					isTabletTreeVisible && /* @__PURE__ */ import_jsx_runtime.jsxs("aside", {
 						ref: tabletAsideRef,
 						style: {
 							width: settings.treeWidth,
@@ -18841,52 +19166,52 @@ function App() {
 							boxShadow: activeShare ? "inset 0 0 0 2px var(--accent), 0 0 24px var(--accent-soft)" : void 0
 						},
 						className: `hidden h-full shrink-0 flex-col md:flex md:pb-[var(--safe-bottom)] ${activeShare ? "border-2" : "border-r"}`,
-						children: [activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						children: [activeShare && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "shrink-0 border-b px-3 py-2.5",
 							style: {
 								backgroundColor: "var(--accent-soft)",
 								borderColor: "var(--accent)"
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex items-start justify-between gap-2",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "min-w-0 flex-1",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "truncate text-xs font-bold",
 										style: { color: "var(--accent)" },
 										children: formatT(lang, "sharePickFolderTitle")
 									})
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 									type: "button",
 									onClick: () => setActiveShare(null),
 									className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
 									style: { color: "var(--text-muted)" },
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
+									children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-4 w-4" })
 								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "mt-1.5 rounded-xl border px-2.5 py-2",
 								style: {
 									backgroundColor: "var(--bg-elevated)",
 									borderColor: shareDuplicates.length > 0 ? "rgba(239, 68, 68, 0.45)" : "var(--border-subtle)"
 								},
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "truncate text-[11px] font-semibold",
 										children: activeShare.title
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 										className: "font-mono-tabular truncate text-[10px]",
 										style: { color: "var(--text-muted)" },
 										children: activeShare.url
 									}),
-									shareDuplicates.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									shareDuplicates.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2 py-1 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: "min-w-0 flex-1 leading-tight",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 												className: "block truncate text-[10px] font-bold",
 												children: shareDuplicates.length > 1 ? formatT(lang, "shareDuplicateCount", { n: shareDuplicates.length }) : formatT(lang, "shareDuplicateBadge")
-											}), shareDuplicateFolderText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											}), shareDuplicateFolderText && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 												className: "block truncate text-[9.5px] opacity-85",
 												children: shareDuplicateFolderText
 											})]
@@ -18894,9 +19219,9 @@ function App() {
 									})
 								]
 							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "min-h-0 flex-1",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTreePane, {
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderTreePane, {
 								index,
 								lang,
 								currentFolderId,
@@ -18916,7 +19241,7 @@ function App() {
 							})
 						})]
 					}),
-					isTabletTreeVisible && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					isTabletTreeVisible && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 						role: "separator",
 						"aria-orientation": "vertical",
 						onPointerDown: (e) => {
@@ -18956,24 +19281,24 @@ function App() {
 						},
 						className: "hidden w-3.5 shrink-0 cursor-col-resize touch-none items-center justify-center md:flex",
 						style: { backgroundColor: "var(--bg-canvas)" },
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						children: /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "h-10 w-1 rounded-full",
 							style: { backgroundColor: "var(--border-strong)" }
 						})
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("main", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("main", {
 						className: "flex min-w-0 flex-1 flex-col overflow-hidden md:pb-[var(--safe-bottom)]",
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex min-h-[42px] shrink-0 items-center justify-between gap-2 border-b px-2.5 py-1",
 								style: {
 									backgroundColor: "var(--bg-surface)",
 									borderColor: "var(--border-subtle)"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-xs",
 									children: [
-										(selectedTag || currentFolderParentId) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										(selectedTag || currentFolderParentId) && /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
 											onClick: () => {
 												if (selectedTag) handleExitTagView();
@@ -18982,9 +19307,9 @@ function App() {
 											className: "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
 											style: { color: "var(--accent)" },
 											"aria-label": "Back",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowLeft, { className: "h-4 w-4" })
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(ArrowLeft, { className: "h-4 w-4" })
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => {
 												setSearchQuery("");
@@ -18992,21 +19317,21 @@ function App() {
 											},
 											className: "flex h-8 shrink-0 items-center gap-1 rounded-lg px-2 font-semibold",
 											style: { color: !selectedTag && currentFolderId === "__root__" ? "var(--accent)" : "var(--text-main)" },
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(House, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "allBookmarks") })]
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(House, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "allBookmarks") })]
 										}),
-										selectedTag ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-3.5 w-3.5 shrink-0 opacity-50" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										selectedTag ? /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "h-3.5 w-3.5 shrink-0 opacity-50" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 											className: "flex shrink-0 items-center gap-1",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 												className: "flex h-8 max-w-[180px] items-center gap-1.5 truncate rounded-lg px-2 font-semibold",
 												style: {
 													color: "var(--accent)",
 													backgroundColor: "var(--accent-soft)"
 												},
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Tag, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												children: [/* @__PURE__ */ import_jsx_runtime.jsx(Tag, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 													className: "truncate",
 													children: selectedTag.name
 												})]
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 												type: "button",
 												onClick: () => {
 													const summary = index.tagSummaries.find((t) => t.key === selectedTag.key) ?? {
@@ -19020,9 +19345,9 @@ function App() {
 												style: { color: "var(--text-muted)" },
 												"aria-label": formatT(lang, "editTagTitle"),
 												title: formatT(lang, "editTagTitle"),
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-3.5 w-3.5" })
+												children: /* @__PURE__ */ import_jsx_runtime.jsx(Pencil, { className: "h-3.5 w-3.5" })
 											})]
-										})] }) : breadcrumbs.map((b, idx) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_react.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "h-3.5 w-3.5 shrink-0 opacity-50" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										})] }) : breadcrumbs.map((b, idx) => /* @__PURE__ */ import_jsx_runtime.jsxs(import_react.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx(ChevronRight, { className: "h-3.5 w-3.5 shrink-0 opacity-50" }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
 											onClick: () => handleSelectFolder(b.id),
 											className: "h-8 max-w-[140px] shrink-0 truncate rounded-lg px-1.5 font-medium",
@@ -19030,10 +19355,10 @@ function App() {
 											children: b.title
 										})] }, b.id))
 									]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "hidden shrink-0 items-center gap-1.5 md:flex",
 									children: [
-										clipboard && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										clipboard && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => void handlePaste(currentFolderId, anchorId),
 											className: "flex h-9 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-semibold",
@@ -19042,14 +19367,14 @@ function App() {
 												backgroundColor: "var(--accent-soft)",
 												color: "var(--accent)"
 											},
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClipboardPaste, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(ClipboardPaste, { className: "h-3.5 w-3.5" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", { children: [
 												anchorId ? formatT(lang, "pasteBelow") : formatT(lang, "paste"),
 												" (",
 												clipboard.ids.length,
 												")"
 											] })]
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => setBatchMode((v) => {
 												if (v) setSelectedIds(/* @__PURE__ */ new Set());
@@ -19061,12 +19386,12 @@ function App() {
 												backgroundColor: batchMode ? "var(--accent-soft)" : "var(--bg-elevated)",
 												color: batchMode ? "var(--accent)" : "var(--text-main)"
 											},
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SquareCheckBig, {
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(SquareCheckBig, {
 												className: "h-3.5 w-3.5",
 												style: { color: "var(--accent)" }
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: batchMode ? formatT(lang, "exitBatchSelect") : formatT(lang, "batchSelect") })]
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: batchMode ? formatT(lang, "exitBatchSelect") : formatT(lang, "batchSelect") })]
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 											type: "button",
 											onClick: () => setAddEditState({
 												open: true,
@@ -19080,41 +19405,41 @@ function App() {
 												backgroundColor: "var(--accent)",
 												color: "var(--accent-fg)"
 											},
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "add") })]
+											children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "add") })]
 										})
 									]
 								})]
 							}),
-							isLoaded && nodes.length === 0 && !searchQuery ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							isLoaded && nodes.length === 0 && !searchQuery ? /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 								className: "flex-1 overflow-y-auto overscroll-contain",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								children: /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "flex min-h-full items-center justify-center p-3 sm:p-4",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "w-full max-w-md space-y-3 rounded-2xl border p-4 text-center shadow-sm sm:space-y-4 sm:p-5",
 										style: {
 											backgroundColor: "var(--bg-elevated)",
 											borderColor: "var(--border-strong)"
 										},
 										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 												className: "mx-auto flex h-12 w-12 items-center justify-center rounded-2xl sm:h-14 sm:w-14",
 												style: {
 													backgroundColor: "var(--accent-soft)",
 													color: "var(--accent)"
 												},
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileUp, { className: "h-6 w-6 sm:h-7 sm:w-7" })
+												children: /* @__PURE__ */ import_jsx_runtime.jsx(FileUp, { className: "h-6 w-6 sm:h-7 sm:w-7" })
 											}),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", { children: [/* @__PURE__ */ import_jsx_runtime.jsx("h2", {
 												className: "text-base font-bold",
 												children: formatT(lang, "emptyTitle")
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											}), /* @__PURE__ */ import_jsx_runtime.jsx("p", {
 												className: "mt-1 text-xs leading-relaxed sm:mt-1.5",
 												style: { color: "var(--text-muted)" },
 												children: formatT(lang, "emptyDesc")
 											})] }),
-											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 												className: "flex flex-col gap-2",
-												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+												children: [/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 													type: "button",
 													onClick: () => setIebModal({
 														open: true,
@@ -19125,8 +19450,8 @@ function App() {
 														backgroundColor: "var(--accent)",
 														color: "var(--accent-fg)"
 													},
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileUp, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "importFileBtn") })]
-												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx(FileUp, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "importFileBtn") })]
+												}), /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 													type: "button",
 													onClick: () => setAddEditState({
 														open: true,
@@ -19137,13 +19462,13 @@ function App() {
 													}),
 													className: "flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl text-xs font-semibold sm:min-h-[44px]",
 													style: { color: "var(--accent)" },
-													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "h-4 w-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: formatT(lang, "addItem") })]
+													children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, { className: "h-4 w-4" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", { children: formatT(lang, "addItem") })]
 												})]
 											})
 										]
 									})
 								})
-							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookmarkListTable, {
+							}) : /* @__PURE__ */ import_jsx_runtime.jsx(BookmarkListTable, {
 								items: displayedItems,
 								index,
 								lang,
@@ -19160,6 +19485,7 @@ function App() {
 								scrollRestoreTopRef: pendingRestoreScrollRef,
 								scrollContainerRef: listScrollElRef,
 								isDraggingItem: !!dragState?.active,
+								dragOriginId: dragState?.originId ?? null,
 								draggedIds: dragState?.draggedIds ?? [],
 								dragHoverFolderId: dragState?.hoverFolderId ?? null,
 								dragHoverRowId: dragState?.hoverRowId ?? null,
@@ -19173,15 +19499,15 @@ function App() {
 								onToggleBatchSelect: handleToggleBatchSelect,
 								onPointerDragStart: handlePointerDragStart
 							}),
-							(selectedIds.size > 0 || batchMode) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							(selectedIds.size > 0 || batchMode) && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "flex shrink-0 flex-wrap items-center justify-between gap-2 border-t px-3 py-2",
 								style: {
 									backgroundColor: "var(--bg-elevated)",
 									borderColor: "var(--border-strong)"
 								},
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex items-center gap-2 text-xs font-bold",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 										className: "font-mono-tabular",
 										style: { color: "var(--accent)" },
 										children: [
@@ -19189,7 +19515,7 @@ function App() {
 											": ",
 											selectedIds.size
 										]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => {
 											const next = new Set(selectedIds);
@@ -19203,10 +19529,10 @@ function App() {
 										},
 										children: formatT(lang, "selectAllInView")
 									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								}), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "flex flex-wrap items-center gap-1.5",
-									children: [selectedIds.size > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									children: [selectedIds.size > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
 											onClick: () => setFolderPickerState({
 												open: true,
@@ -19220,9 +19546,9 @@ function App() {
 											},
 											"aria-label": formatT(lang, "move"),
 											title: formatT(lang, "move"),
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderInput, { className: "h-4 w-4" })
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderInput, { className: "h-4 w-4" })
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
 											onClick: () => {
 												setClipboard({
@@ -19238,9 +19564,9 @@ function App() {
 											},
 											"aria-label": formatT(lang, "copy"),
 											title: formatT(lang, "copy"),
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Copy, { className: "h-4 w-4" })
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Copy, { className: "h-4 w-4" })
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
 											onClick: () => {
 												setClipboard({
@@ -19256,9 +19582,9 @@ function App() {
 											},
 											"aria-label": formatT(lang, "cut"),
 											title: formatT(lang, "cut"),
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Scissors, { className: "h-4 w-4" })
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Scissors, { className: "h-4 w-4" })
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
 											onClick: () => setBatchModalOpen(true),
 											className: "flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 text-xs font-semibold",
@@ -19268,17 +19594,17 @@ function App() {
 											},
 											"aria-label": formatT(lang, "edit"),
 											title: formatT(lang, "edit"),
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pencil, { className: "h-4 w-4" })
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Pencil, { className: "h-4 w-4" })
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 											type: "button",
 											onClick: () => setConfirmDeleteTarget({ ids: Array.from(selectedIds) }),
 											className: "flex min-h-[38px] items-center justify-center rounded-xl border border-red-500/40 bg-red-500/10 px-2.5 text-xs font-semibold text-red-600 dark:text-red-400",
 											"aria-label": formatT(lang, "delete"),
 											title: formatT(lang, "delete"),
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash2, { className: "h-4 w-4" })
+											children: /* @__PURE__ */ import_jsx_runtime.jsx(Trash2, { className: "h-4 w-4" })
 										})
-									] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									] }), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 										type: "button",
 										onClick: () => {
 											setSelectedIds(/* @__PURE__ */ new Set());
@@ -19286,7 +19612,7 @@ function App() {
 										},
 										className: "flex min-h-[38px] items-center justify-center rounded-xl border px-2.5 text-xs font-semibold",
 										style: { borderColor: "var(--border-subtle)" },
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-4 w-4" })
+										children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-4 w-4" })
 									})]
 								})]
 							})
@@ -19294,27 +19620,27 @@ function App() {
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("nav", {
+			/* @__PURE__ */ import_jsx_runtime.jsxs("nav", {
 				className: `grid shrink-0 gap-1.5 border-t px-2 pt-1.5 pb-safe md:hidden ${clipboard ? "grid-cols-4" : "grid-cols-3"}`,
 				style: {
 					backgroundColor: "var(--bg-surface)",
 					borderColor: "var(--border-subtle)"
 				},
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => setIsMobileTreeOpen(true),
 						className: "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-medium",
 						style: { color: "var(--text-main)" },
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTree, {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(FolderTree, {
 							className: "h-5 w-5",
 							style: { color: "var(--accent)" }
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
 							children: formatT(lang, "folders")
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => setIebModal({
 							open: true,
@@ -19322,15 +19648,15 @@ function App() {
 						}),
 						className: "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[11px] font-medium",
 						style: { color: "var(--text-main)" },
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRightLeft, {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(ArrowRightLeft, {
 							className: "h-5 w-5",
 							style: { color: "var(--accent)" }
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						}), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "max-w-full truncate",
 							children: formatT(lang, "importExport")
 						})]
 					}),
-					clipboard && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					clipboard && /* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => void handlePaste(currentFolderId, anchorId),
 						className: "flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold",
@@ -19338,7 +19664,7 @@ function App() {
 							backgroundColor: "var(--accent-soft)",
 							color: "var(--accent)"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClipboardPaste, { className: "h-5 w-5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(ClipboardPaste, { className: "h-5 w-5" }), /* @__PURE__ */ import_jsx_runtime.jsxs("span", {
 							className: "truncate",
 							children: [
 								formatT(lang, "paste"),
@@ -19348,7 +19674,7 @@ function App() {
 							]
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("button", {
 						type: "button",
 						onClick: () => setAddEditState({
 							open: true,
@@ -19362,20 +19688,20 @@ function App() {
 							backgroundColor: "var(--accent)",
 							color: "var(--accent-fg)"
 						},
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "h-5 w-5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx(Plus, { className: "h-5 w-5" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 							className: "truncate",
 							children: formatT(lang, "add")
 						})]
 					})
 				]
 			}),
-			isMobileTreeOpen && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			isMobileTreeOpen && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "fixed inset-0 z-50 flex bg-black/50 backdrop-blur-sm md:hidden",
 				onClick: () => {
 					setIsMobileTreeOpen(false);
 					setActiveShare(null);
 				},
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					onClick: (e) => e.stopPropagation(),
 					className: `flex h-full w-[84%] max-w-[330px] flex-col rounded-r-3xl pb-safe shadow-2xl ${activeShare ? "border-2 border-l-0" : "border-r"}`,
 					style: {
@@ -19384,28 +19710,28 @@ function App() {
 						boxShadow: activeShare ? "0 0 0 3px var(--accent-soft), 0 0 28px var(--accent-soft), 0 20px 44px rgba(0, 0, 0, 0.35)" : void 0
 					},
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							"aria-hidden": "true",
 							className: "shrink-0",
 							style: { height: "var(--safe-top)" }
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "flex h-[54px] shrink-0 items-center justify-between border-b px-4",
 							style: {
 								borderColor: activeShare ? "var(--accent)" : "var(--border-subtle)",
 								backgroundColor: activeShare ? "var(--accent-soft)" : void 0
 							},
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 								className: "min-w-0",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									className: "block truncate text-sm font-bold",
 									children: activeShare ? formatT(lang, "sharePickFolderTitle") : formatT(lang, "folders")
-								}), activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								}), activeShare && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 									className: "block truncate text-[10px] font-medium",
 									style: { color: "var(--accent)" },
 									children: formatT(lang, "sharePickFolderHint")
 								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => {
 									setIsMobileTreeOpen(false);
@@ -19413,33 +19739,33 @@ function App() {
 								},
 								className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
 								style: { color: "var(--text-muted)" },
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "h-5 w-5" })
+								children: /* @__PURE__ */ import_jsx_runtime.jsx(X, { className: "h-5 w-5" })
 							})]
 						}),
-						activeShare && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						activeShare && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "shrink-0 border-b px-4 py-2.5",
 							style: {
 								backgroundColor: "var(--bg-elevated)",
 								borderColor: shareDuplicates.length > 0 ? "rgba(239, 68, 68, 0.35)" : "var(--border-subtle)"
 							},
 							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "truncate text-xs font-bold",
 									children: activeShare.title
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 									className: "font-mono-tabular truncate text-[10px]",
 									style: { color: "var(--text-muted)" },
 									children: activeShare.url
 								}),
-								shareDuplicates.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								shareDuplicates.length > 0 && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 									className: "mt-1.5 flex items-center gap-1.5 rounded-lg border border-red-500/35 bg-red-500/10 px-2.5 py-1.5 text-red-600 dark:border-red-400/35 dark:bg-red-500/15 dark:text-red-400",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									children: [/* @__PURE__ */ import_jsx_runtime.jsx(CircleAlert, { className: "h-3.5 w-3.5 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 										className: "min-w-0 flex-1 leading-tight",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										children: [/* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "block truncate text-[11px] font-bold",
 											children: shareDuplicates.length > 1 ? formatT(lang, "shareDuplicateCount", { n: shareDuplicates.length }) : formatT(lang, "shareDuplicateBadge")
-										}), shareDuplicateFolderText && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										}), shareDuplicateFolderText && /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 											className: "block truncate text-[10px] opacity-85",
 											children: shareDuplicateFolderText
 										})]
@@ -19447,9 +19773,9 @@ function App() {
 								})
 							]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "min-h-0 flex-1",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderTreePane, {
+							children: /* @__PURE__ */ import_jsx_runtime.jsx(FolderTreePane, {
 								index,
 								lang,
 								currentFolderId,
@@ -19468,7 +19794,7 @@ function App() {
 					]
 				})
 			}),
-			dragState?.active && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			dragState?.active && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 				className: "drag-badge-enter pointer-events-none fixed z-[70] flex max-w-[280px] items-center gap-2.5 rounded-2xl border-2 px-3 py-2 shadow-2xl backdrop-blur-md",
 				style: {
 					left: dragState.x,
@@ -19479,48 +19805,48 @@ function App() {
 					boxShadow: "0 14px 32px rgba(0, 0, 0, 0.28), 0 0 0 3px var(--accent-soft)"
 				},
 				children: [
-					dragState.draggedIds.length > 1 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					dragState.draggedIds.length > 1 ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "font-mono-tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
 						style: {
 							backgroundColor: "var(--accent)",
 							color: "var(--accent-fg)"
 						},
 						children: dragState.draggedIds.length
-					}) : dragState.draggedType === "separator" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+					}) : dragState.draggedType === "separator" ? /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 						className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border",
 						style: {
 							backgroundColor: "var(--bg-surface)",
 							borderColor: "var(--border-subtle)",
 							color: "var(--text-muted)"
 						},
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minus, { className: "h-4 w-4" })
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FaviconBadge, {
+						children: /* @__PURE__ */ import_jsx_runtime.jsx(Minus, { className: "h-4 w-4" })
+					}) : /* @__PURE__ */ import_jsx_runtime.jsx(FaviconBadge, {
 						type: dragState.draggedType,
 						iconHash: dragState.draggedIconHash,
 						isSpecialPlace: dragState.draggedSpecialPlace,
 						size: 18
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 						className: "min-w-0 flex-1",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						children: [/* @__PURE__ */ import_jsx_runtime.jsx("div", {
 							className: "truncate text-xs font-bold leading-tight",
 							children: dragState.label
-						}), dragState.hoverFolderId && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						}), dragState.hoverFolderId && /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "mt-0.5 flex items-center gap-1 truncate text-[10px] font-semibold",
 							style: { color: "var(--accent)" },
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Folder, { className: "h-3 w-3 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx(Folder, { className: "h-3 w-3 shrink-0" }), /* @__PURE__ */ import_jsx_runtime.jsx("span", {
 								className: "truncate",
 								children: formatT(lang, "dropIntoFolder", { title: dragState.hoverFolderId === "__root__" ? formatT(lang, "allBookmarks") : index.nodeMap.get(dragState.hoverFolderId)?.title || "" })
 							})]
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GripHorizontal, {
+					/* @__PURE__ */ import_jsx_runtime.jsx(GripHorizontal, {
 						className: "h-4 w-4 shrink-0 opacity-60",
 						style: { color: "var(--accent)" }
 					})
 				]
 			}),
-			toastMsg && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			toastMsg && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "pointer-events-none fixed bottom-20 left-1/2 z-[60] -translate-x-1/2 rounded-xl border px-4 py-2 text-xs font-semibold shadow-lg",
 				style: {
 					backgroundColor: "var(--bg-elevated)",
@@ -19529,7 +19855,7 @@ function App() {
 				},
 				children: toastMsg
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InspectorSheet, {
+			/* @__PURE__ */ import_jsx_runtime.jsx(InspectorSheet, {
 				node: inspectorNode,
 				index,
 				lang,
@@ -19577,12 +19903,12 @@ function App() {
 					});
 				}
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BrowserChooserModal, {
+			/* @__PURE__ */ import_jsx_runtime.jsx(BrowserChooserModal, {
 				node: browserNode,
 				lang,
 				onClose: () => setBrowserNode(null)
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AddEditModal, {
+			/* @__PURE__ */ import_jsx_runtime.jsx(AddEditModal, {
 				isOpen: addEditState.open,
 				mode: addEditState.mode,
 				initialType: addEditState.initialType,
@@ -19602,7 +19928,7 @@ function App() {
 				})),
 				onSubmit: (payload) => void handleAddEditSubmit(payload)
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FolderPickerModal, {
+			/* @__PURE__ */ import_jsx_runtime.jsx(FolderPickerModal, {
 				isOpen: folderPickerState.open,
 				index,
 				lang,
@@ -19620,7 +19946,7 @@ function App() {
 					moveNodesIntoFolder(targets, fid);
 				}
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ImportExportBackupModal, {
+			/* @__PURE__ */ import_jsx_runtime.jsx(ImportExportBackupModal, {
 				isOpen: iebModal.open,
 				initialTab: iebModal.tab,
 				lang,
@@ -19640,21 +19966,21 @@ function App() {
 				onExportBackup: () => void handleExportBackup(),
 				onImportBackupFile: (file, mode) => void handleImportFile(file, mode)
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SettingsModal, {
+			/* @__PURE__ */ import_jsx_runtime.jsx(SettingsModal, {
 				isOpen: settingsOpen,
 				settings,
 				onClose: () => setSettingsOpen(false),
 				onUpdateSettings: updateSettings,
 				onClearDatabase: () => void handleClearDatabase()
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BatchEditModal, {
+			/* @__PURE__ */ import_jsx_runtime.jsx(BatchEditModal, {
 				isOpen: batchModalOpen,
 				selectedCount: selectedIds.size,
 				lang,
 				onClose: () => setBatchModalOpen(false),
 				onApplyTags: (addT, remT) => void handleBatchTagsUpdate(addT, remT)
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TagEditModal, {
+			/* @__PURE__ */ import_jsx_runtime.jsx(TagEditModal, {
 				tag: editingTag,
 				existingTagKeys,
 				lang,
@@ -19662,10 +19988,10 @@ function App() {
 				onRenameTag: (oldKey, nextNames) => void handleRenameTag(oldKey, nextNames),
 				onDeleteTag: (tagKey) => void handleDeleteTag(tagKey)
 			}),
-			confirmDeleteTarget && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			confirmDeleteTarget && /* @__PURE__ */ import_jsx_runtime.jsx("div", {
 				className: "fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm",
 				onClick: () => setConfirmDeleteTarget(null),
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				children: /* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 					onClick: (e) => e.stopPropagation(),
 					className: "w-full max-w-sm rounded-2xl border p-5 shadow-2xl",
 					style: {
@@ -19674,22 +20000,22 @@ function App() {
 						color: "var(--text-main)"
 					},
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+						/* @__PURE__ */ import_jsx_runtime.jsx("h3", {
 							className: "text-base font-bold",
 							children: formatT(lang, "delete")
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("p", {
 							className: "mt-2 text-xs leading-relaxed",
 							style: { color: "var(--text-muted)" },
-							children: [formatT(lang, "deleteSelectedConfirm", { n: confirmDeleteTarget.ids.length }), confirmDeleteTarget.singleTitle && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+							children: [formatT(lang, "deleteSelectedConfirm", { n: confirmDeleteTarget.ids.length }), confirmDeleteTarget.singleTitle && /* @__PURE__ */ import_jsx_runtime.jsxs(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ import_jsx_runtime.jsx("br", {}), /* @__PURE__ */ import_jsx_runtime.jsx("strong", {
 								className: "mt-1 block truncate",
 								style: { color: "var(--text-main)" },
 								children: confirmDeleteTarget.singleTitle
 							})] })]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						/* @__PURE__ */ import_jsx_runtime.jsxs("div", {
 							className: "mt-4 flex gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							children: [/* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => setConfirmDeleteTarget(null),
 								className: "min-h-[44px] flex-1 rounded-xl border text-xs font-semibold",
@@ -19698,7 +20024,7 @@ function App() {
 									backgroundColor: "var(--bg-surface)"
 								},
 								children: formatT(lang, "cancel")
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							}), /* @__PURE__ */ import_jsx_runtime.jsx("button", {
 								type: "button",
 								onClick: () => {
 									const ids = confirmDeleteTarget.ids;
@@ -19716,4 +20042,4 @@ function App() {
 	});
 }
 // src/main.tsx
-(0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
+import_client.createRoot(document.getElementById("root")).render(/* @__PURE__ */ import_jsx_runtime.jsx(App, {}));

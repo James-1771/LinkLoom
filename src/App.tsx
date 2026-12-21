@@ -211,6 +211,7 @@ export default function App() {
   // Pointer Drag-and-Drop State
   const [dragState, setDragState] = useState<{
     active: boolean;
+    originId: string;
     draggedIds: string[];
     draggedType: BookmarkNodeType;
     draggedIconHash?: string;
@@ -224,7 +225,7 @@ export default function App() {
   } | null>(null);
   const pointerPosRef = useRef<{x: number; y: number}>({x: 0, y: 0});
   const latestDragRef = useRef(dragState);
-  latestDragRef.current = dragState;
+  const dragSessionCleanupRef = useRef<(() => void) | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -954,20 +955,38 @@ export default function App() {
     [applyNodeChanges, currentFolderId, lang, nodes, selectedTag, showToast]
   );
 
+  const indexNodeMapRef = useRef(index.nodeMap);
+  indexNodeMapRef.current = index.nodeMap;
+  const moveNodesIntoFolderRef = useRef(moveNodesIntoFolder);
+  moveNodesIntoFolderRef.current = moveNodesIntoFolder;
+
+  useEffect(() => {
+    return () => {
+      dragSessionCleanupRef.current?.();
+      dragSessionCleanupRef.current = null;
+    };
+  }, []);
+
   // Pointer Drag-and-Drop (Android Touch + Mouse) + Smooth Auto-Scroll
   const handlePointerDragStart = useCallback(
     (node: BookmarkNode, clientX: number, clientY: number) => {
+      dragSessionCleanupRef.current?.();
+      dragSessionCleanupRef.current = null;
+
       const draggedIds =
         selectedIds.has(node.id) && selectedIds.size > 1
           ? Array.from(selectedIds)
           : [node.id];
+      const draggedSet = new Set(draggedIds);
       const label =
         draggedIds.length > 1
           ? `${draggedIds.length} ${formatT(lang, 'itemsCount')}`
           : node.title || node.url || formatT(lang, 'separatorLine');
+
       pointerPosRef.current = {x: clientX, y: clientY};
-      setDragState({
+      const initialState = {
         active: true,
+        originId: node.id,
         draggedIds,
         draggedType: node.type,
         draggedIconHash: node.iconHash,
@@ -975,141 +994,284 @@ export default function App() {
         label,
         x: clientX,
         y: clientY,
-        hoverFolderId: null,
-        hoverRowId: null,
-        hoverEdge: null,
-      });
+        hoverFolderId: null as string | null,
+        hoverRowId: null as string | null,
+        hoverEdge: null as 'before' | 'after' | null,
+      };
+      latestDragRef.current = initialState;
+      setDragState(initialState);
+
+      const evaluateHit = (x: number, y: number) => {
+        const curDrag = latestDragRef.current;
+        if (!curDrag) return;
+
+        let hoverFolderId: string | null = null;
+        let hoverRowId: string | null = null;
+        let hoverEdge: 'before' | 'after' | null = null;
+
+        // 1) FolderTreePane targets (sidebar / drawer outside the list scroll container)
+        const els = document.elementsFromPoint(x, y);
+        for (const el of els) {
+          if (el.closest('[data-list-scroll="true"]')) continue;
+          const fid = el.getAttribute('data-drop-folder-id');
+          if (fid && !draggedSet.has(fid)) {
+            hoverFolderId = fid;
+            break;
+          }
+        }
+
+        // 2) Gapless slot hit-testing inside BookmarkListTable (immune to CSS transform shifts & edge overshoot)
+        if (!hoverFolderId) {
+          const listEl = listScrollElRef.current;
+          if (listEl) {
+            const listRect = listEl.getBoundingClientRect();
+            if (
+              x >= listRect.left &&
+              x <= listRect.right &&
+              y >= listRect.top - 40 &&
+              y <= listRect.bottom + 40
+            ) {
+              const stickyHeader = listEl.querySelector<HTMLElement>('[data-sticky-header="true"]');
+              const headerH = stickyHeader ? stickyHeader.getBoundingClientRect().height : 0;
+              const effectiveListTop = listRect.top + headerH;
+
+              const rowsContainer = listEl.querySelector<HTMLElement>('[data-rows-container="true"]');
+              if (rowsContainer) {
+                const rowsRect = rowsContainer.getBoundingClientRect();
+                const rowEls = rowsContainer.querySelectorAll<HTMLElement>('[data-drop-row-id]');
+
+                const candidates: Array<{
+                  id: string;
+                  type: string;
+                  slotTop: number;
+                  slotBottom: number;
+                  isDragged: boolean;
+                }> = [];
+
+                rowEls.forEach((rowEl) => {
+                  const rid = rowEl.getAttribute('data-drop-row-id');
+                  if (!rid) return;
+                  const slotTop = rowsRect.top + rowEl.offsetTop - 2;
+                  const slotHeight = rowEl.offsetHeight + 4;
+                  const slotBottom = slotTop + slotHeight;
+                  // Ignore pinned offscreen origin node when scrolled far outside viewport
+                  if (slotBottom < listRect.top - 120 || slotTop > listRect.bottom + 120) {
+                    return;
+                  }
+                  candidates.push({
+                    id: rid,
+                    type: rowEl.getAttribute('data-node-type') || 'bookmark',
+                    slotTop,
+                    slotBottom,
+                    isDragged: draggedSet.has(rid),
+                  });
+                });
+
+                candidates.sort((a, b) => a.slotTop - b.slotTop);
+                const nonDragged = candidates.filter((c) => !c.isDragged);
+
+                if (nonDragged.length > 0) {
+                  if (y < effectiveListTop) {
+                    const firstVisible =
+                      nonDragged.find((c) => c.slotBottom > effectiveListTop + 4) ?? nonDragged[0];
+                    hoverRowId = firstVisible.id;
+                    hoverEdge = 'before';
+                  } else if (y >= listRect.bottom) {
+                    const visibleReversed = [...nonDragged].reverse();
+                    const lastVisible =
+                      visibleReversed.find((c) => c.slotTop < listRect.bottom - 4) ??
+                      nonDragged[nonDragged.length - 1];
+                    hoverRowId = lastVisible.id;
+                    hoverEdge = 'after';
+                  } else {
+                    const direct = candidates.find((c) => y >= c.slotTop && y < c.slotBottom);
+                    if (direct) {
+                      const relY =
+                        (y - direct.slotTop) / Math.max(1, direct.slotBottom - direct.slotTop);
+                      if (direct.isDragged) {
+                        if (relY < 0.15) {
+                          const prev = [...nonDragged]
+                            .reverse()
+                            .find((c) => c.slotTop < direct.slotTop);
+                          if (prev) {
+                            hoverRowId = prev.id;
+                            hoverEdge = 'after';
+                          }
+                        } else if (relY > 0.85) {
+                          const next = nonDragged.find((c) => c.slotTop > direct.slotTop);
+                          if (next) {
+                            hoverRowId = next.id;
+                            hoverEdge = 'before';
+                          }
+                        }
+                      } else if (direct.type === 'folder' && relY >= 0.22 && relY <= 0.78) {
+                        hoverFolderId = direct.id;
+                      } else {
+                        hoverRowId = direct.id;
+                        hoverEdge = relY < 0.5 ? 'before' : 'after';
+                      }
+                    } else if (y < nonDragged[0].slotTop) {
+                      hoverRowId = nonDragged[0].id;
+                      hoverEdge = 'before';
+                    } else {
+                      const last = nonDragged[nonDragged.length - 1];
+                      hoverRowId = last.id;
+                      hoverEdge = 'after';
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        if (
+          curDrag.x === x &&
+          curDrag.y === y &&
+          curDrag.hoverFolderId === hoverFolderId &&
+          curDrag.hoverRowId === hoverRowId &&
+          curDrag.hoverEdge === hoverEdge
+        ) {
+          return;
+        }
+
+        const nextState = {
+          ...curDrag,
+          x,
+          y,
+          hoverFolderId,
+          hoverRowId,
+          hoverEdge,
+        };
+        latestDragRef.current = nextState;
+        setDragState(nextState);
+      };
+
+      const onMove = (e: PointerEvent) => {
+        if (!e.isPrimary) return;
+        pointerPosRef.current = {x: e.clientX, y: e.clientY};
+        evaluateHit(e.clientX, e.clientY);
+      };
+
+      const onTouchMove = (e: TouchEvent) => {
+        if (e.cancelable) e.preventDefault();
+        const touch = e.touches[0];
+        if (!touch) return;
+        pointerPosRef.current = {x: touch.clientX, y: touch.clientY};
+        evaluateHit(touch.clientX, touch.clientY);
+      };
+
+      const onContextMenuBlock = (e: MouseEvent) => {
+        e.preventDefault();
+      };
+
+      let finished = false;
+      const cleanupSession = () => {
+        window.cancelAnimationFrame(rafId);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('touchmove', onTouchMove);
+        window.removeEventListener('pointerup', onCommit);
+        window.removeEventListener('touchend', onCommit);
+        window.removeEventListener('pointercancel', onAbort);
+        window.removeEventListener('touchcancel', onAbort);
+        window.removeEventListener('contextmenu', onContextMenuBlock);
+        if (dragSessionCleanupRef.current === cleanupSession) {
+          dragSessionCleanupRef.current = null;
+        }
+      };
+
+      const finishDrag = (commit: boolean) => {
+        if (finished) return;
+        finished = true;
+        const cur = latestDragRef.current;
+        latestDragRef.current = null;
+        cleanupSession();
+        setDragState(null);
+        if (!commit || !cur) return;
+        if (cur.hoverFolderId) {
+          void moveNodesIntoFolderRef.current(cur.draggedIds, cur.hoverFolderId);
+        } else if (cur.hoverRowId && cur.hoverEdge) {
+          const targetRow = indexNodeMapRef.current.get(cur.hoverRowId);
+          if (targetRow) {
+            const pid = targetRow.parentId ?? ROOT_ID;
+            void moveNodesIntoFolderRef.current(cur.draggedIds, pid, targetRow.id, cur.hoverEdge);
+          }
+        }
+      };
+
+      const onCommit = (e: Event) => {
+        if (typeof PointerEvent !== 'undefined' && e instanceof PointerEvent && !e.isPrimary) {
+          return;
+        }
+        finishDrag(true);
+      };
+
+      const onAbort = (e: Event) => {
+        if (typeof PointerEvent !== 'undefined' && e instanceof PointerEvent && !e.isPrimary) {
+          return;
+        }
+        finishDrag(false);
+      };
+
+      // Smooth frame-rate-independent auto-scroll when dragging near top or bottom edge
+      let rafId = 0;
+      let lastFrameTime = performance.now();
+      const autoScrollStep = (now: number) => {
+        if (finished) return;
+        const dt = Math.min(34, Math.max(4, now - lastFrameTime));
+        lastFrameTime = now;
+        const dtFactor = dt / 16.667;
+
+        const {x, y} = pointerPosRef.current;
+        const scrollContainers = document.querySelectorAll<HTMLElement>(
+          '[data-list-scroll="true"], [data-tree-scroll="true"]'
+        );
+        let didScroll = false;
+        scrollContainers.forEach((sc) => {
+          const rect = sc.getBoundingClientRect();
+          if (x < rect.left || x > rect.right || y < rect.top - 40 || y > rect.bottom + 40) return;
+          const stickyHeader = sc.querySelector<HTMLElement>('[data-sticky-header="true"]');
+          const headerH = stickyHeader ? stickyHeader.getBoundingClientRect().height : 0;
+          const effectiveTop = rect.top + headerH;
+          const span = Math.max(48, rect.bottom - effectiveTop);
+          const edgeZone = Math.min(60, Math.max(24, span * 0.28));
+          const prevTop = sc.scrollTop;
+
+          if (y < effectiveTop + edgeZone) {
+            const dist = Math.max(0, y - effectiveTop);
+            const strength = Math.min(1, Math.max(0, 1 - dist / edgeZone));
+            const delta = Math.max(2, Math.round(Math.pow(strength, 1.35) * 18 * dtFactor));
+            sc.scrollTop = Math.max(0, prevTop - delta);
+          } else if (y > rect.bottom - edgeZone) {
+            const dist = Math.max(0, rect.bottom - y);
+            const strength = Math.min(1, Math.max(0, 1 - dist / edgeZone));
+            const delta = Math.max(2, Math.round(Math.pow(strength, 1.35) * 18 * dtFactor));
+            const maxScroll = Math.max(0, sc.scrollHeight - sc.clientHeight);
+            sc.scrollTop = Math.min(maxScroll, prevTop + delta);
+          }
+
+          if (sc.scrollTop !== prevTop) {
+            didScroll = true;
+          }
+        });
+        if (didScroll) {
+          evaluateHit(x, y);
+        }
+        rafId = window.requestAnimationFrame(autoScrollStep);
+      };
+
+      dragSessionCleanupRef.current = cleanupSession;
+      rafId = window.requestAnimationFrame(autoScrollStep);
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('touchmove', onTouchMove, {passive: false});
+      window.addEventListener('pointerup', onCommit);
+      window.addEventListener('touchend', onCommit);
+      window.addEventListener('pointercancel', onAbort);
+      window.addEventListener('touchcancel', onAbort);
+      window.addEventListener('contextmenu', onContextMenuBlock);
     },
     [lang, selectedIds]
   );
-
-  useEffect(() => {
-    if (!dragState?.active) return;
-
-    const evaluateHit = (x: number, y: number) => {
-      const draggedIds = latestDragRef.current?.draggedIds || [];
-      const els = document.elementsFromPoint(x, y);
-      let hoverFolderId: string | null = null;
-      let hoverRowId: string | null = null;
-      let hoverEdge: 'before' | 'after' | null = null;
-
-      for (const el of els) {
-        const rid = el.getAttribute('data-drop-row-id');
-        if (rid && !draggedIds.includes(rid)) {
-          const rect = el.getBoundingClientRect();
-          const relY = rect.height > 0 ? (y - rect.top) / rect.height : 0.5;
-          const nType = el.getAttribute('data-node-type');
-          if (nType === 'folder' && relY >= 0.22 && relY <= 0.78) {
-            hoverFolderId = rid;
-          } else {
-            hoverRowId = rid;
-            hoverEdge = relY < 0.5 ? 'before' : 'after';
-          }
-          break;
-        }
-        const fid = el.getAttribute('data-drop-folder-id');
-        if (fid && !draggedIds.includes(fid)) {
-          hoverFolderId = fid;
-          break;
-        }
-      }
-
-      setDragState((prev) =>
-        prev
-          ? {
-              ...prev,
-              x,
-              y,
-              hoverFolderId,
-              hoverRowId,
-              hoverEdge,
-            }
-          : null
-      );
-    };
-
-    const onMove = (e: PointerEvent) => {
-      pointerPosRef.current = {x: e.clientX, y: e.clientY};
-      evaluateHit(e.clientX, e.clientY);
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.cancelable) e.preventDefault();
-      const touch = e.touches[0];
-      if (!touch) return;
-      pointerPosRef.current = {x: touch.clientX, y: touch.clientY};
-      evaluateHit(touch.clientX, touch.clientY);
-    };
-
-    const onContextMenuBlock = (e: MouseEvent) => {
-      e.preventDefault();
-    };
-
-    let dropped = false;
-    const onUp = () => {
-      if (dropped) return;
-      dropped = true;
-      const cur = latestDragRef.current;
-      setDragState(null);
-      if (!cur) return;
-      if (cur.hoverFolderId) {
-        void moveNodesIntoFolder(cur.draggedIds, cur.hoverFolderId);
-      } else if (cur.hoverRowId && cur.hoverEdge) {
-        const targetRow = index.nodeMap.get(cur.hoverRowId);
-        if (targetRow) {
-          const pid = targetRow.parentId ?? ROOT_ID;
-          void moveNodesIntoFolder(cur.draggedIds, pid, targetRow.id, cur.hoverEdge);
-        }
-      }
-    };
-
-    // Smooth auto-scroll animation loop when dragging near top or bottom edge
-    let rafId = 0;
-    const autoScrollStep = () => {
-      const {x, y} = pointerPosRef.current;
-      const scrollContainers = document.querySelectorAll<HTMLElement>(
-        '[data-list-scroll="true"], [data-tree-scroll="true"]'
-      );
-      let didScroll = false;
-      scrollContainers.forEach((sc) => {
-        const rect = sc.getBoundingClientRect();
-        if (x < rect.left || x > rect.right || y < rect.top - 24 || y > rect.bottom + 24) return;
-        const edgeZone = 58;
-        if (y - rect.top < edgeZone) {
-          const strength = Math.max(0.2, 1 - Math.max(0, y - rect.top) / edgeZone);
-          sc.scrollTop -= Math.round(strength * 14);
-          didScroll = true;
-        } else if (rect.bottom - y < edgeZone) {
-          const strength = Math.max(0.2, 1 - Math.max(0, rect.bottom - y) / edgeZone);
-          sc.scrollTop += Math.round(strength * 14);
-          didScroll = true;
-        }
-      });
-      if (didScroll) {
-        evaluateHit(x, y);
-      }
-      rafId = window.requestAnimationFrame(autoScrollStep);
-    };
-    rafId = window.requestAnimationFrame(autoScrollStep);
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('touchmove', onTouchMove, {passive: false});
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('touchend', onUp);
-    window.addEventListener('pointercancel', onUp);
-    window.addEventListener('touchcancel', onUp);
-    window.addEventListener('contextmenu', onContextMenuBlock);
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('touchend', onUp);
-      window.removeEventListener('pointercancel', onUp);
-      window.removeEventListener('touchcancel', onUp);
-      window.removeEventListener('contextmenu', onContextMenuBlock);
-    };
-  }, [dragState?.active, index.nodeMap, moveNodesIntoFolder]);
 
   // Tree Pane Touch Resizer (Landscape / Tablet) - direct DOM update during drag, commit on release
   const tabletAsideRef = useRef<HTMLElement | null>(null);
@@ -2159,6 +2321,7 @@ export default function App() {
               scrollRestoreTopRef={pendingRestoreScrollRef}
               scrollContainerRef={listScrollElRef}
               isDraggingItem={!!dragState?.active}
+              dragOriginId={dragState?.originId ?? null}
               draggedIds={dragState?.draggedIds ?? []}
               dragHoverFolderId={dragState?.hoverFolderId ?? null}
               dragHoverRowId={dragState?.hoverRowId ?? null}

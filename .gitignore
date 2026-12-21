@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build outputs & PWA dev cache
+dist/
+dev-dist/
+apk-out/
+server.js
+*.local
+
+# Environment & signing secrets
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

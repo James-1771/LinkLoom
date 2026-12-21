@@ -37,6 +37,7 @@ interface Props {
   scrollRestoreTopRef: React.MutableRefObject<number | null>;
   scrollContainerRef?: React.MutableRefObject<HTMLDivElement | null>;
   isDraggingItem: boolean;
+  dragOriginId?: string | null;
   draggedIds: string[];
   dragHoverFolderId: string | null;
   dragHoverRowId: string | null;
@@ -89,6 +90,7 @@ export const BookmarkListTable: React.FC<Props> = ({
   scrollRestoreTopRef,
   scrollContainerRef,
   isDraggingItem,
+  dragOriginId = null,
   draggedIds,
   dragHoverFolderId,
   dragHoverRowId,
@@ -152,6 +154,19 @@ export const BookmarkListTable: React.FC<Props> = ({
   );
   const visibleSlice = items.slice(startIdx, endIdx);
 
+  // Keep the originating touch/pointer row mounted while dragging so scrolling past overscan
+  // never detaches the active EventTarget from the DOM (which would trigger pointercancel).
+  const renderedRows = useMemo(() => {
+    const rows = visibleSlice.map((node, i) => ({node, actualIdx: startIdx + i}));
+    if (isDraggingItem && dragOriginId) {
+      const originIdx = items.findIndex((n) => n.id === dragOriginId);
+      if (originIdx !== -1 && (originIdx < startIdx || originIdx >= endIdx)) {
+        rows.push({node: items[originIdx], actualIdx: originIdx});
+      }
+    }
+    return rows;
+  }, [visibleSlice, startIdx, endIdx, isDraggingItem, dragOriginId, items]);
+
   // Column resize drag state (live local preview -> commit to settings/IDB on release)
   const resizeStateRef = useRef<{
     col: ColumnId;
@@ -200,6 +215,7 @@ export const BookmarkListTable: React.FC<Props> = ({
   };
 
   const handleRowPointerDown = (node: BookmarkNode, e: React.PointerEvent) => {
+    if (!e.isPrimary) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     clearLongPress();
     pressOriginRef.current = {
@@ -220,16 +236,18 @@ export const BookmarkListTable: React.FC<Props> = ({
   };
 
   const handleRowPointerMove = (e: React.PointerEvent) => {
+    if (!e.isPrimary) return;
     const orig = pressOriginRef.current;
     if (!orig || orig.startedDrag) return;
     orig.curX = e.clientX;
     orig.curY = e.clientY;
-    if (Math.abs(e.clientX - orig.x) > 8 || Math.abs(e.clientY - orig.y) > 8) {
+    if (Math.hypot(e.clientX - orig.x, e.clientY - orig.y) > 6) {
       clearLongPress();
     }
   };
 
-  const handleRowPointerUpOrCancel = () => {
+  const handleRowPointerUpOrCancel = (e: React.PointerEvent) => {
+    if (!e.isPrimary) return;
     clearLongPress();
     if (!isDraggingItem) {
       isDraggingRef.current = false;
@@ -285,14 +303,13 @@ export const BookmarkListTable: React.FC<Props> = ({
 
   const draggedIdSet = useMemo(() => new Set(draggedIds), [draggedIds]);
 
-  // Compute drop gap slot and insertion line Y position within currently visible slice (O(visible))
+  // Compute drop gap slot and insertion line Y position within currently rendered slice (O(visible))
   const dropGapSlot = useMemo(() => {
     if (!isDraggingItem || !dragHoverRowId || !dragHoverEdge) return -1;
-    const idxInVisible = visibleSlice.findIndex((n) => n.id === dragHoverRowId);
-    if (idxInVisible === -1) return -1;
-    const actualIdx = startIdx + idxInVisible;
-    return dragHoverEdge === 'before' ? actualIdx : actualIdx + 1;
-  }, [isDraggingItem, dragHoverRowId, dragHoverEdge, visibleSlice, startIdx]);
+    const hit = renderedRows.find((r) => r.node.id === dragHoverRowId);
+    if (!hit) return -1;
+    return dragHoverEdge === 'before' ? hit.actualIdx : hit.actualIdx + 1;
+  }, [isDraggingItem, dragHoverRowId, dragHoverEdge, renderedRows]);
 
   const insertionLineTop = useMemo(() => {
     if (dropGapSlot === -1) return null;
@@ -315,7 +332,12 @@ export const BookmarkListTable: React.FC<Props> = ({
     <div
       ref={setContainerRef}
       data-list-scroll="true"
-      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+      onScroll={(e) => {
+        if (!isDraggingRef.current) {
+          clearLongPress();
+        }
+        setScrollTop(e.currentTarget.scrollTop);
+      }}
       onContextMenu={(e) => e.preventDefault()}
       style={{
         touchAction: isDraggingItem ? 'none' : isMultiColumnMode ? 'pan-x pan-y' : 'pan-y',
@@ -326,6 +348,7 @@ export const BookmarkListTable: React.FC<Props> = ({
       {/* Multi-column sticky header on tablets & landscape */}
       {isMultiColumnMode && (
         <div
+          data-sticky-header="true"
           className="sticky top-0 z-20 flex h-10 items-center border-b text-xs font-semibold select-none"
           style={{
             width: totalColsWidth,
@@ -387,14 +410,14 @@ export const BookmarkListTable: React.FC<Props> = ({
 
       {/* Virtualized Rows Container */}
       <div
+        data-rows-container="true"
         className="relative"
         style={{
           height: totalHeight + 12,
           width: isMultiColumnMode ? totalColsWidth : '100%',
         }}
       >
-        {visibleSlice.map((node, idx) => {
-          const actualIdx = startIdx + idx;
+        {renderedRows.map(({node, actualIdx}) => {
           const isAnchored = anchorId === node.id;
           const isChecked = selectedIds.has(node.id);
           const isDraggedSource = isDraggingItem && draggedIdSet.has(node.id);
@@ -420,6 +443,7 @@ export const BookmarkListTable: React.FC<Props> = ({
               <div
                 key={node.id}
                 data-drop-row-id={node.id}
+                data-row-index={actualIdx}
                 data-node-type="separator"
                 onPointerDown={(e) => handleRowPointerDown(node, e)}
                 onPointerMove={handleRowPointerMove}
@@ -494,6 +518,7 @@ export const BookmarkListTable: React.FC<Props> = ({
               key={node.id}
               data-drop-row-id={node.id}
               data-drop-folder-id={node.type === 'folder' ? node.id : undefined}
+              data-row-index={actualIdx}
               data-node-type={node.type}
               onPointerDown={(e) => handleRowPointerDown(node, e)}
               onPointerMove={handleRowPointerMove}
